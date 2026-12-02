@@ -3995,7 +3995,7 @@ function schoolView() {
 }
 // The live site is published from GitHub Actions (.github/workflows/publish.yml) on every push to main.
 // iPads can hold an old copy of the game, so a new version loads itself when he isn't mid-problem.
-const GAME_BUILD = "8b45ae1a3e0a";
+const GAME_BUILD = "5ee6abe676b6";
 function checkForUpdate(any) {
   if (GAME_BUILD.startsWith("__") || typeof fetch !== "function") return;
   fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
@@ -8523,7 +8523,8 @@ const acts = {
     if (x.kind === "spelling") { stampStart(x.id, day); spellOpen(spellBeeDay() && !day.spellBee ? (spellShaky().length ? "warmup" : "bee") : spellPracticeDay() && !day.spellPretest && (day.spellWords || 0) >= spellActive().length ? "pretest" : "practice"); return; }
     if (x.kind === "game") { stampStart(x.id, day); save(); location.href = `${x.game}/`; return; }
     day.done[x.id] = !day.done[x.id];
-    if (!day.done[x.id]) { delete dayTimes(x.id, day).end; day.paid[x.id] = false; }
+    // Unchecking keeps the day's pay mark, so tapping it off and on again never pays twice (Nathan, 2026-12-02: "it's a cheat").
+    if (!day.done[x.id]) { delete dayTimes(x.id, day).end; }
     // Checking one off gets a cheer (Nathan, 2026-11-12: "celebrate it when he's done").
     if (day.done[x.id]) { stampStart(x.id, day); dayTimes(x.id, day).end = Date.now(); confetti(60); beep(FANFARE); lastSaid = ""; speak(`${x.name} is done! Great work, ${KID.name}!`); }
     save(); render();
