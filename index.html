@@ -1031,6 +1031,8 @@ function mergeSaves(mine, theirs, joining = false) {
   mergeDayTimes(out, mine, theirs);
   mergeTyState(out, mine, theirs);
   mergeLayout(out, mine, theirs);
+  // Finley's times table only moves forward, so a device that lags never sends him back a table.
+  out.timesNext = Math.max(mine.timesNext || 0, theirs.timesNext || 0);
   return out;
 }
 // Brings in what other devices saved. Skips it mid-activity so nothing shifts under a child's fingers.
@@ -1912,7 +1914,7 @@ const SCHOOL_DEFAULT = [
   { id: "science", name: "Creation Science", icon: "science", kind: "science", on: false, days: WEEKDAYS },
   { id: "typing", name: "Space Typing", icon: "typing", kind: "typing", on: false, days: WEEKDAYS },
   { id: "verse", name: "Bible verse", icon: "verse", kind: "verse", on: false, days: WEEKDAYS },
-  { id: "sevens", name: "7 Times Tables", icon: "math", kind: "sevens", on: false, days: WEEKDAYS },
+  { id: "sevens", name: "Times Tables", icon: "math", kind: "sevens", on: false, days: WEEKDAYS },
   { id: "bible", name: "Bible history", icon: "history", kind: "bible", on: false, days: WEEKDAYS },
   { id: "presidents", name: "Presidents", icon: "history", kind: "presidents", on: false, days: WEEKDAYS },
   { id: "review", name: "Friday review", icon: "task", kind: "review", on: false, days: [5] },
@@ -1999,6 +2001,7 @@ function schoolPlan() {
   // Friday review is for children with lessons, set once so a parent's later changes stick.
   if (!S.reviewSet) { S.reviewSet = 1; const r = S.schoolPlan.find((x) => x.id === "review"); if (r) r.on = ALL_LESSONS.some((l) => (l.kid || "elliot") === KID.id && !l.skip); }
   // Friday review is off (Nathan, 2026-11-20: Fridays are already full with the lesson and the tests). A parent can turn it back on.
+  if (!S.timesName1) { S.timesName1 = 1; const t = S.schoolPlan.find((x) => x.id === "sevens"); if (t) t.name = "Times Tables"; }
   if (!S.reviewOff1) { S.reviewOff1 = 1; const r = S.schoolPlan.find((x) => x.id === "review"); if (r) r.on = false; }
   // Bible verse and Bible history lead the day for both boys (Nathan, 2026-11-09), set once so a parent's later changes stick.
   if ((KID.id === "elliot" || KID.id === "finn") && !S.bibleFirst) {
@@ -3739,7 +3742,7 @@ function itemStatus(x, day = schoolDay()) {
   if (x.kind === "spelling") { const total = spellActive().length, n = Math.min(day.spellWords || 0, total), d = new Date(`${Object.keys(S.days || {}).find((k) => S.days[k] === day) || dateKey()}T12:00`), bee = spellBeeDay(d), pre = spellPracticeDay(d), g = day.spellGrade; if (bee) return { done: !!day.spellBee, label: day.spellBee ? (g ? `Spelling test: ${g.letter} (${g.right} of ${g.total})` : "Spelling test done") : "Spelling test day", pct: day.spellBee ? 1 : 0 }; if (pre) return { done: (n >= total || !!day.spellBee) && !!day.spellPretest, label: day.spellPretest ? `Practice test: ${day.spellPretest.right} of ${day.spellPretest.total}` : n >= total ? `All ${total} words practiced. Last step: practice test` : `${n} of ${total} words today`, pct: (Math.min(n, total) / total) * .8 + (day.spellPretest ? .2 : 0) }; return { done: n >= total || !!day.spellBee, label: `${n} of ${total} words today`, pct: n / total }; }
   if (x.kind === "timer" && TIMERS[x.id]) { const secs = timerSecs(x.id, day), need = timerNeed(x.id); return { done: secs >= need, label: secs >= need ? `${x.minutes} minutes done` : day[TIMERS[x.id].from] ? `Watching now: ${mmss(need - secs)} left` : secs > 0 ? `${mmss(need - secs)} left` : `${x.minutes} minute timer, last thing today`, pct: secs / need }; }
   if (x.id === "piano") { const secs = timerSecs("piano", day), need = timerNeed("piano"), les = !pnDailyKid() || !!day.pianoLes || (Object.keys(S.days || {}).find((k) => S.days[k] === day) || dateKey()) <= "2026-11-09", lesL = pnDailyKid() ? `${les ? "Lesson done, now songs" : `Lesson ${pnTodayLesson() + 1}, then songs`}. ` : ""; return { done: secs >= need, label: (secs >= need ? "" : lesL) + (secs >= need ? `${x.minutes} minutes played` : day.pianoFrom ? `Playing now: ${mmss(need - secs)} left` : secs > 0 ? `${mmss(need - secs)} left` : `${x.minutes} minute timer`), pct: secs / need }; }
-  if (x.kind === "sevens") { const n = Math.min(20, day.sevensRoped || 0), done = (day.sevensDone || 0) >= 1; return { done, label: done ? "7s done for today!" : `${n} of 20 sevens roped`, pct: done ? 1 : n / 20 }; }
+  if (x.kind === "sevens") { const t = timesTableFor(day), n = Math.min(20, day.sevensRoped || 0), done = (day.sevensDone || 0) >= 1; return { done, label: done ? `${t}s done for today!` : `${n} of 20 ${TIMES_WORD[t] || t + "s"} roped`, pct: done ? 1 : n / 20 }; }
   if (x.kind === "presidents") { const n = presToday(day); return { done: n >= PRES_DAILY, label: `${n} of ${PRES_DAILY} questions`, pct: n / PRES_DAILY }; }
   if (x.kind === "science") { const n = sciToday(day); return { done: n >= SCI_DAILY, label: `${n} of ${SCI_DAILY} experiments`, pct: n / SCI_DAILY }; }
   if (x.kind === "bible") { const n = bibleToday(day); return { done: n >= BIBLE_DAILY, label: `${n} of ${BIBLE_DAILY} questions`, pct: n / BIBLE_DAILY }; }
@@ -3917,7 +3920,7 @@ function plannedLabel(x, date) {
   if (x.kind === "bible") return `${BIBLE_DAILY} Bible history questions`;
   if (x.kind === "science") return `${SCI_DAILY} science experiments`;
   if (x.kind === "presidents") return `${PRES_DAILY} president questions`;
-  if (x.kind === "sevens") return "Rope 20 sevens facts";
+  if (x.kind === "sevens") return `Rope 20 ${TIMES_WORD[timesTableFor(schoolDay())] || "times"} facts`;
   if (x.kind === "review") return "Problems from this week, on his own";
   return "On the plan";
 }
@@ -3975,7 +3978,7 @@ function schoolView() {
 }
 // The live site is published from GitHub Actions (.github/workflows/publish.yml) on every push to main.
 // iPads can hold an old copy of the game, so a new version loads itself when he isn't mid-problem.
-const GAME_BUILD = "f01e1d79707c";
+const GAME_BUILD = "4d4cba8e0873";
 function checkForUpdate(any) {
   if (GAME_BUILD.startsWith("__") || typeof fetch !== "function") return;
   fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
@@ -5673,10 +5676,18 @@ const HERDS = {
     { title: "New herd: the threes and fours. Rope them all!", all: () => herdTimes([3, 4], herdRange(1, 10)) },
   ],
 };
-function sevensHerd() {
+// Finley's times tables (Nathan, 2026-12-02: the 4s to 8s and the 12s). One table a school day, in this order,
+// moving to the next once a day's herd is roped, and back to the 4s after the 12s. Facts he missed from any table come first.
+const TIMES_TABLES = [4, 5, 6, 7, 8, 12];
+const TIMES_WORD = { 4: "fours", 5: "fives", 6: "sixes", 7: "sevens", 8: "eights", 12: "twelves" };
+function timesTableFor(day) {
+  if (!day.timesTable) { const i = (S.timesNext || 0) % TIMES_TABLES.length; day.timesTable = TIMES_TABLES[i]; }
+  return day.timesTable;
+}
+function sevensHerd(t = 7) {
   const missed = Object.keys(S.sevensMiss || {}).map((k) => k.split("x").map(Number)).slice(0, 6);
-  const all = []; for (let n = 0; n <= 12; n++) { all.push([7, n]); if (n !== 7) all.push([n, 7]); }
-  return { order: [...missed, ...shuffled(all)].slice(0, HERD_SIZE), i: 0, miss: 0, secs: 0, done: false, bonus: true, sevens: true, title: "The sevens! Rope every 7 fact." };
+  const all = []; for (let n = 0; n <= 12; n++) { all.push([t, n]); if (n !== t) all.push([n, t]); }
+  return { order: [...missed, ...shuffled(all)].slice(0, HERD_SIZE), i: 0, miss: 0, secs: 0, done: false, bonus: true, sevens: true, table: t, title: `The ${TIMES_WORD[t] || t + "s"}! Rope every ${t} fact.` };
 }
 function bonusHerd(l) {
   const sets = HERDS[KID.id] || HERDS.other, n = S.herdRound || 0, herd = sets[n % sets.length];
@@ -7898,7 +7909,7 @@ function checkStampede() {
     const field = document.getElementById("stfield")?.getBoundingClientRect(), steer = document.getElementById("steer")?.getBoundingClientRect();
     const box = field && steer ? { left: steer.left - field.left } : null, gold = (f.i + 1) % 10 === 0;
     U.stStreak = (U.stStreak || 0) + 1; earn(gold ? 4 : 1); coinPop();
-    if (LP(U.lesson).facts?.sevens) { const d = schoolDay(); d.sevensRoped = (d.sevensRoped || 0) + 1; if (d.sevensRoped >= 20 && !d.sevensDone) { d.sevensDone = 1; banner("7s done for today! Keep roping for more coins."); } }
+    if (LP(U.lesson).facts?.sevens) { const d = schoolDay(); d.sevensRoped = (d.sevensRoped || 0) + 1; if (d.sevensRoped >= 20 && !d.sevensDone) { d.sevensDone = 1; if (!d.timesAdvanced) { d.timesAdvanced = 1; S.timesNext = (S.timesNext || 0) + 1; } banner(`${timesTableFor(d)}s done for today! Keep roping for more coins.`); } if (S.sevensMiss) delete S.sevensMiss[`${a}x${b}`]; }
     f.i++; U.draft = ""; U.msg = null; U.stepWrong = 0; U.stBorn = 0; beep(BLIP); W.boost = 8; W.shake = 3; W.targetGap = Math.max(.02, .9 * (1 - f.i / f.order.length));
     if (f.i >= f.order.length) {
       f.done = true; { const d = schoolDay(); d.lassoRuns = (d.lassoRuns || 0) + 1; if (f.sevens) d.sevensDone = (d.sevensDone || 0) + 1; } if (!f.bonus) LP(U.lesson).factsResult = { miss: f.miss, secs: f.secs }; U.solvedRun = 6; earn(25); celebrate(25, true); save(); return nextItem();
@@ -8459,7 +8470,7 @@ const acts = {
     if (x.kind === "sevens") {
       const l = ALL_LESSONS.find((y) => (y.kid || "elliot") === KID.id && (y.subject || "math") === "math" && y.rides?.some((r) => r.kind === "facts")); if (!l) return;
       const ride = l.rides.find((r) => r.kind === "facts");
-      const f = LP(l.id).facts; stampStart(x.id, day); setSubject("math"); U.lesson = l.id; if (!(f?.sevens && !f.done)) LP(l.id).facts = sevensHerd(); startRide(l, ride); return;
+      const f = LP(l.id).facts; stampStart(x.id, day); setSubject("math"); U.lesson = l.id; if (!(f?.sevens && !f.done && f.table === timesTableFor(day))) LP(l.id).facts = sevensHerd(timesTableFor(day)); startRide(l, ride); return;
     }
     if (x.kind === "spelling" && !spellList()) return;
     if (x.kind === "spelling") { stampStart(x.id, day); spellOpen(spellBeeDay() && !day.spellBee ? (spellShaky().length ? "warmup" : "bee") : spellPracticeDay() && !day.spellPretest && (day.spellWords || 0) >= spellActive().length ? "pretest" : "practice"); return; }
