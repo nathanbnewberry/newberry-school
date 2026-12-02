@@ -2016,6 +2016,8 @@ function schoolPlan() {
     });
     const r = S.schoolPlan.find((x) => x.id === "reading"); if (r) { r.on = true; r.minutes = 30; }
   }
+  // Elliot's grammar is off for now (Nathan, 2026-12-02). A parent can turn it back on from the Parent page.
+  if (KID.id === "elliot" && !S.elliotGrammarOff1) { S.elliotGrammarOff1 = 1; const g = S.schoolPlan.find((x) => x.id === "grammar"); if (g) g.on = false; }
   if (!S.timesName1) { S.timesName1 = 1; const t = S.schoolPlan.find((x) => x.id === "sevens"); if (t) t.name = "Times Tables"; }
   if (!S.reviewOff1) { S.reviewOff1 = 1; const r = S.schoolPlan.find((x) => x.id === "review"); if (r) r.on = false; }
   // Bible verse and Bible history lead the day for both boys (Nathan, 2026-11-09), set once so a parent's later changes stick.
@@ -3993,7 +3995,7 @@ function schoolView() {
 }
 // The live site is published from GitHub Actions (.github/workflows/publish.yml) on every push to main.
 // iPads can hold an old copy of the game, so a new version loads itself when he isn't mid-problem.
-const GAME_BUILD = "fbe14a03531e";
+const GAME_BUILD = "8b45ae1a3e0a";
 function checkForUpdate(any) {
   if (GAME_BUILD.startsWith("__") || typeof fetch !== "function") return;
   fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
