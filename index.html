@@ -1918,6 +1918,8 @@ const SCHOOL_DEFAULT = [
   { id: "bible", name: "Bible history", icon: "history", kind: "bible", on: false, days: WEEKDAYS },
   { id: "presidents", name: "Presidents", icon: "history", kind: "presidents", on: false, days: WEEKDAYS },
   { id: "review", name: "Friday review", icon: "task", kind: "review", on: false, days: [5] },
+  { id: "mathcheck", name: "Math", icon: "math", kind: "check", on: false, days: WEEKDAYS, tapLabel: "Do math with Mom or Dad, then tap here" },
+  { id: "pianocheck", name: "Piano", icon: "piano", kind: "check", on: false, days: WEEKDAYS, tapLabel: "Practice piano, then tap here" },
   { id: "mommath", name: "Math with Mom", icon: "math", kind: "check", on: false, days: WEEKDAYS, tapLabel: "Tap when you finish math with Mom" },
   { id: "castle", name: "The Learning Castle", icon: "castle", kind: "game", game: "castle", on: false, days: WEEKDAYS, minutes: 10 },
   { id: "pirates", name: "Cannon Math Pirates", icon: "pirates", kind: "game", game: "pirates", on: false, days: WEEKDAYS, minutes: 10 },
@@ -2004,6 +2006,16 @@ function schoolPlan() {
   // Elliot's math, Creation Science and History are off for now; the Bible verse and States and Capitals stay
   // (Nathan, 2026-12-02). A parent can turn them back on from the Parent page.
   if (KID.id === "elliot" && !S.elliotOff1) { S.elliotOff1 = 1; S.schoolPlan.forEach((x) => { if (["math", "science", "history"].includes(x.id)) x.on = false; if (["verse", "capitals"].includes(x.id)) x.on = true; }); }
+  // Elliot does math and piano in person for now (Nathan, 2026-12-02): each is a card he checks off when done, in the
+  // spots the math lesson and Piano Hero had. Reading stays a 30 minute timer.
+  if (KID.id === "elliot" && !S.elliotCheck1) {
+    S.elliotCheck1 = 1;
+    [["mathcheck", "math"], ["pianocheck", "piano"]].forEach(([id, old]) => {
+      if (!S.schoolPlan.some((x) => x.id === id)) { const d = SCHOOL_DEFAULT.find((x) => x.id === id); const at = S.schoolPlan.findIndex((x) => x.id === old); S.schoolPlan.splice(at >= 0 ? at + 1 : S.schoolPlan.length, 0, { ...d }); }
+      S.schoolPlan.find((x) => x.id === id).on = true; const o = S.schoolPlan.find((x) => x.id === old); if (o) o.on = false;
+    });
+    const r = S.schoolPlan.find((x) => x.id === "reading"); if (r) { r.on = true; r.minutes = 30; }
+  }
   if (!S.timesName1) { S.timesName1 = 1; const t = S.schoolPlan.find((x) => x.id === "sevens"); if (t) t.name = "Times Tables"; }
   if (!S.reviewOff1) { S.reviewOff1 = 1; const r = S.schoolPlan.find((x) => x.id === "review"); if (r) r.on = false; }
   // Bible verse and Bible history lead the day for both boys (Nathan, 2026-11-09), set once so a parent's later changes stick.
@@ -3981,7 +3993,7 @@ function schoolView() {
 }
 // The live site is published from GitHub Actions (.github/workflows/publish.yml) on every push to main.
 // iPads can hold an old copy of the game, so a new version loads itself when he isn't mid-problem.
-const GAME_BUILD = "684f30a4b05b";
+const GAME_BUILD = "fbe14a03531e";
 function checkForUpdate(any) {
   if (GAME_BUILD.startsWith("__") || typeof fetch !== "function") return;
   fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
