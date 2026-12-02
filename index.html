@@ -3978,7 +3978,7 @@ function schoolView() {
 }
 // The live site is published from GitHub Actions (.github/workflows/publish.yml) on every push to main.
 // iPads can hold an old copy of the game, so a new version loads itself when he isn't mid-problem.
-const GAME_BUILD = "4d4cba8e0873";
+const GAME_BUILD = "8a8ce4b269c3";
 function checkForUpdate(any) {
   if (GAME_BUILD.startsWith("__") || typeof fetch !== "function") return;
   fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
@@ -4938,6 +4938,34 @@ const SPELLING_LISTS = [
     { w: "very", s: "That was a very good kick." },
     { w: "many", s: "How many goals did you score?" },
   ] },
+  // Elliot's week of 2026-11-30 (Nathan's photo, 2026-12-02): ck after a short vowel, k after a vowel pair or a
+  // consonant, and Thanksgiving words. Words 21-23 are the vocabulary words; their sentences give the meaning first.
+  // "Thanksgiving Day" is two words: the space fills itself in.
+  { id: "list-13", title: "Spelling List 13", startsOn: "2026-11-30", words: [
+    { w: "turkey", s: "We had a big turkey for dinner." },
+    { w: "basket", s: "She carried the apples in a basket." },
+    { w: "blanket", s: "He wrapped up in a warm blanket by the fire." },
+    { w: "cloak", s: "The traveler wore a long wool cloak." },
+    { w: "creek", s: "The horses drank from the cool creek." },
+    { w: "crackers", s: "We ate cheese and crackers for a snack." },
+    { w: "jacket", s: "Zip up your jacket, it is cold outside." },
+    { w: "clockwise", s: "Turn the knob clockwise to open it." },
+    { w: "cricket", s: "A cricket chirped in the tall grass." },
+    { w: "tickle", s: "The feather made his nose tickle." },
+    { w: "bucket", s: "Fill the bucket with water for the horse." },
+    { w: "Mayflower", s: "The Pilgrims sailed across the sea on the Mayflower." },
+    { w: "Pilgrims", s: "The Pilgrims gave thanks to God for the harvest." },
+    { w: "courage", s: "It took courage to cross the stormy sea." },
+    { w: "Thanksgiving Day", s: "We pray and give thanks on Thanksgiving Day." },
+    { w: "praise", s: "We sing praise to God at church." },
+    { w: "holiday", s: "Christmas is his favorite holiday." },
+    { w: "Plymouth", s: "The Pilgrims landed at Plymouth." },
+    { w: "feasting", s: "The families spent the day feasting together." },
+    { w: "cranberries", s: "Grandma made a sauce from fresh cranberries." },
+    { w: "gratitude", s: "Gratitude means thankfulness. We show gratitude for every good gift." },
+    { w: "freedom", s: "Freedom means liberty. The Pilgrims sailed here for freedom to worship." },
+    { w: "reverent", s: "Reverent means showing respect, awe, and love. We are reverent when we pray." },
+  ] },
   // Elliot's week of 2026-11-16 (Nathan's photo): silent letters wr, kn, gn. Words 21-23 are the vocabulary words;
   // their sentences give the meaning first.
   { id: "list-12", title: "Spelling List 12", startsOn: "2026-11-16", words: [
@@ -5128,7 +5156,7 @@ function spellKey(d) {
     if (k === "DEL") sp.typed = sp.typed.slice(0, -1);
     else if (k === "DONE") {
       if (!sp.typed) return;
-      const right = sp.typed.toLowerCase() === it.w.toLowerCase(); sp.locked = true;
+      const right = sp.typed.toLowerCase().replace(/\s+/g, "") === it.w.toLowerCase().replace(/\s+/g, ""); sp.locked = true;
       (right ? sp.right : sp.missed).push({ w: it.w, typed: sp.typed });
       if (!right && sp.mode === "bee") { r.typed = [...new Set([...r.typed, sp.typed])].slice(-6); r.misses++; }
       sp.scored = right; sp.beeMsg = right ? (sp.mode === "pretest" ? "Got it!" : "Nice spelling. Now take your shot.") : "Good try. We'll practice that one."; playSfx(right ? "coin" : "soft", .7);
@@ -5142,6 +5170,8 @@ function spellKey(d) {
   if (sp.level === 1 && !sp.hidden) sp.hidden = true;
   if (k === it.w[sp.typed.length].toLowerCase()) {
     sp.typed += it.w[sp.typed.length]; sp.shake = false; sp.hint = false; beep(KEY_TAP);
+    // A space in a two-word spelling ("Thanksgiving Day") fills itself in, the way capitals do (2026-12-02).
+    while (it.w[sp.typed.length] === " ") sp.typed += " ";
     if (sp.typed === it.w) return spellGoal(sp.misses === 0);
   } else {
     sp.misses++; r.misses++; S.brave = (S.brave || 0) + 1; sp.shake = true;
