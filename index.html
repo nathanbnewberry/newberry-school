@@ -2001,6 +2001,9 @@ function schoolPlan() {
   // Friday review is for children with lessons, set once so a parent's later changes stick.
   if (!S.reviewSet) { S.reviewSet = 1; const r = S.schoolPlan.find((x) => x.id === "review"); if (r) r.on = ALL_LESSONS.some((l) => (l.kid || "elliot") === KID.id && !l.skip); }
   // Friday review is off (Nathan, 2026-11-20: Fridays are already full with the lesson and the tests). A parent can turn it back on.
+  // Elliot's math, Creation Science and History are off for now; the Bible verse and States and Capitals stay
+  // (Nathan, 2026-12-02). A parent can turn them back on from the Parent page.
+  if (KID.id === "elliot" && !S.elliotOff1) { S.elliotOff1 = 1; S.schoolPlan.forEach((x) => { if (["math", "science", "history"].includes(x.id)) x.on = false; if (["verse", "capitals"].includes(x.id)) x.on = true; }); }
   if (!S.timesName1) { S.timesName1 = 1; const t = S.schoolPlan.find((x) => x.id === "sevens"); if (t) t.name = "Times Tables"; }
   if (!S.reviewOff1) { S.reviewOff1 = 1; const r = S.schoolPlan.find((x) => x.id === "review"); if (r) r.on = false; }
   // Bible verse and Bible history lead the day for both boys (Nathan, 2026-11-09), set once so a parent's later changes stick.
@@ -3978,7 +3981,7 @@ function schoolView() {
 }
 // The live site is published from GitHub Actions (.github/workflows/publish.yml) on every push to main.
 // iPads can hold an old copy of the game, so a new version loads itself when he isn't mid-problem.
-const GAME_BUILD = "8a8ce4b269c3";
+const GAME_BUILD = "684f30a4b05b";
 function checkForUpdate(any) {
   if (GAME_BUILD.startsWith("__") || typeof fetch !== "function") return;
   fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
