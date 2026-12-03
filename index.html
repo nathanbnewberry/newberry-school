@@ -2018,6 +2018,8 @@ function schoolPlan() {
   }
   // Elliot's grammar is off for now (Nathan, 2026-12-02). A parent can turn it back on from the Parent page.
   if (KID.id === "elliot" && !S.elliotGrammarOff1) { S.elliotGrammarOff1 = 1; const g = S.schoolPlan.find((x) => x.id === "grammar"); if (g) g.on = false; }
+  // Finley finished the 4s on 2026-12-02 but stayed on them (the move to the next table was skipped); start him on the 5s.
+  if (KID.id === "finn" && !S.timesFix1) { S.timesFix1 = 1; S.timesNext = Math.max(S.timesNext || 0, 1); const t3 = S.days?.["2026-12-03"]; if (t3?.timesTable === 4) t3.timesAdvanced = 1; }
   if (!S.timesName1) { S.timesName1 = 1; const t = S.schoolPlan.find((x) => x.id === "sevens"); if (t) t.name = "Times Tables"; }
   if (!S.reviewOff1) { S.reviewOff1 = 1; const r = S.schoolPlan.find((x) => x.id === "review"); if (r) r.on = false; }
   // Bible verse and Bible history lead the day for both boys (Nathan, 2026-11-09), set once so a parent's later changes stick.
@@ -3937,7 +3939,7 @@ function plannedLabel(x, date) {
   if (x.kind === "bible") return `${BIBLE_DAILY} Bible history questions`;
   if (x.kind === "science") return `${SCI_DAILY} science experiments`;
   if (x.kind === "presidents") return `${PRES_DAILY} president questions`;
-  if (x.kind === "sevens") return `Rope 20 ${TIMES_WORD[timesTableFor(schoolDay())] || "times"} facts`;
+  if (x.kind === "sevens") { const t = timesTableFor(schoolDay()), i = TIMES_TABLES.indexOf(t), nx = TIMES_TABLES[(i + 1) % TIMES_TABLES.length]; return `Today the ${t}s, next the ${nx}s (4s to 8s, then 12s)`; }
   if (x.kind === "review") return "Problems from this week, on his own";
   return "On the plan";
 }
@@ -3995,7 +3997,7 @@ function schoolView() {
 }
 // The live site is published from GitHub Actions (.github/workflows/publish.yml) on every push to main.
 // iPads can hold an old copy of the game, so a new version loads itself when he isn't mid-problem.
-const GAME_BUILD = "5ee6abe676b6";
+const GAME_BUILD = "96c50c127fb3";
 function checkForUpdate(any) {
   if (GAME_BUILD.startsWith("__") || typeof fetch !== "function") return;
   fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
@@ -7956,10 +7958,10 @@ function checkStampede() {
     const field = document.getElementById("stfield")?.getBoundingClientRect(), steer = document.getElementById("steer")?.getBoundingClientRect();
     const box = field && steer ? { left: steer.left - field.left } : null, gold = (f.i + 1) % 10 === 0;
     U.stStreak = (U.stStreak || 0) + 1; earn(gold ? 4 : 1); coinPop();
-    if (LP(U.lesson).facts?.sevens) { const d = schoolDay(); d.sevensRoped = (d.sevensRoped || 0) + 1; if (d.sevensRoped >= 20 && !d.sevensDone) { d.sevensDone = 1; if (!d.timesAdvanced) { d.timesAdvanced = 1; S.timesNext = (S.timesNext || 0) + 1; } banner(`${timesTableFor(d)}s done for today! Keep roping for more coins.`); } if (S.sevensMiss) delete S.sevensMiss[`${a}x${b}`]; }
+    if (LP(U.lesson).facts?.sevens) { const d = schoolDay(); d.sevensRoped = (d.sevensRoped || 0) + 1; if (d.sevensRoped >= 20 && !d.sevensDone) { d.sevensDone = 1; banner(`${timesTableFor(d)}s done for today! Keep roping for more coins.`); } if (S.sevensMiss) delete S.sevensMiss[`${a}x${b}`]; }
     f.i++; U.draft = ""; U.msg = null; U.stepWrong = 0; U.stBorn = 0; beep(BLIP); W.boost = 8; W.shake = 3; W.targetGap = Math.max(.02, .9 * (1 - f.i / f.order.length));
     if (f.i >= f.order.length) {
-      f.done = true; { const d = schoolDay(); d.lassoRuns = (d.lassoRuns || 0) + 1; if (f.sevens) d.sevensDone = (d.sevensDone || 0) + 1; } if (!f.bonus) LP(U.lesson).factsResult = { miss: f.miss, secs: f.secs }; U.solvedRun = 6; earn(25); celebrate(25, true); save(); return nextItem();
+      f.done = true; { const d = schoolDay(); d.lassoRuns = (d.lassoRuns || 0) + 1; if (f.sevens) { d.sevensDone = (d.sevensDone || 0) + 1; if (f.table && f.table === timesTableFor(d) && !d.timesAdvanced) { d.timesAdvanced = 1; S.timesNext = (S.timesNext || 0) + 1; } } } if (!f.bonus) LP(U.lesson).factsResult = { miss: f.miss, secs: f.secs }; U.solvedRun = 6; earn(25); celebrate(25, true); save(); return nextItem();
     }
     if (f.i % 25 === 0) { U.stBreak = true; earn(10); celebrate(10, true); }
     else if (U.stStreak % 10 === 0 && U.stStreak) { W.text = `${U.stStreak} IN A ROW!`; W.textT = 40; }
