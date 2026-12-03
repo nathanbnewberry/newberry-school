@@ -851,7 +851,7 @@ body[data-view="school"] .sdmaphead b{font-family:Rye,Georgia,serif;font-weight:
   <div id="app"></div>
 </div>
 <div class="fx" id="fx"></div>
-<script src="lessons.js?v=ec51b81387"></script>
+<script src="lessons.js?v=c42d62b1a0"></script>
 <script>
 const ALL_LESSONS = window.LESSONS || [];
 // One map for math and grammar (Nathan, 2026-11-09): each dated grammar day happens in that school day's math town,
@@ -2016,6 +2016,10 @@ function schoolPlan() {
     });
     const r = S.schoolPlan.find((x) => x.id === "reading"); if (r) { r.on = true; r.minutes = 30; }
   }
+  // Elliot's math lesson is back in the game from 2026-12-03 (Nathan sent Lesson 82 for today), so the Math check-off card goes away.
+  // Today's math card had already picked Lesson 81; Nathan sent Lesson 82 for 2026-12-03.
+  if (KID.id === "elliot" && !S.l82Today1) { S.l82Today1 = 1; const d = S.days?.["2026-12-03"]; if (d && d.mathLesson === "lesson-081") d.mathLesson = "lesson-082"; }
+  if (KID.id === "elliot" && !S.elliotMathBack1) { S.elliotMathBack1 = 1; S.schoolPlan.forEach((x) => { if (x.id === "math") x.on = true; if (x.id === "mathcheck") x.on = false; }); const m = S.schoolPlan.findIndex((x) => x.id === "math"), c = S.schoolPlan.findIndex((x) => x.id === "mathcheck"); if (m >= 0 && c >= 0 && m > c) { const [it] = S.schoolPlan.splice(m, 1); S.schoolPlan.splice(c, 0, it); } }
   // Elliot's grammar is off for now (Nathan, 2026-12-02). A parent can turn it back on from the Parent page.
   if (KID.id === "elliot" && !S.elliotGrammarOff1) { S.elliotGrammarOff1 = 1; const g = S.schoolPlan.find((x) => x.id === "grammar"); if (g) g.on = false; }
   // Finley finished the 4s on 2026-12-02 but stayed on them (the move to the next table was skipped); start him on the 5s.
@@ -3997,7 +4001,7 @@ function schoolView() {
 }
 // The live site is published from GitHub Actions (.github/workflows/publish.yml) on every push to main.
 // iPads can hold an old copy of the game, so a new version loads itself when he isn't mid-problem.
-const GAME_BUILD = "96c50c127fb3";
+const GAME_BUILD = "5d24993bc481";
 function checkForUpdate(any) {
   if (GAME_BUILD.startsWith("__") || typeof fetch !== "function") return;
   fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
@@ -5688,7 +5692,10 @@ function openChart() {
   });
 }
 function helpRow(q) {
-  const explain = (U.mode === "try" && !U.coachDone && q.coach) || U.boardMode, hintable = (q.coach && (explain || U.mode === "coach")) || (curLesson()?.test && U.mode === "try" && q.rule);
+  // Try first (2026-12-03): in math, Explain appears after one real try or one Hint (the rule and an example),
+  // so the walkthrough backs up his thinking instead of replacing it.
+  const pp = PP(LP(U.lesson), q.id), tried = SUBJECT !== "math" || curLesson()?.test || pp.done || pp.wrong.length || U.tryHint === q.id;
+  const explain = (U.mode === "try" && !U.coachDone && q.coach && tried) || U.boardMode, hintable = (q.coach && ((U.mode === "try" && !U.coachDone) || explain || U.mode === "coach")) || (curLesson()?.test && U.mode === "try" && q.rule);
   return `<div class="helprow">${U.heard ? `<p class="heard">You asked: "${esc(U.heard)}"</p>` : ""}${hintable ? `<button class="btn hintbtn ${U.stepWrong || U.wrongNow ? "nudgeme" : ""}" data-act="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-4 12.700c.8.600 1 1.300 1 2.300h6c0-1 .2-1.700 1-2.300A7 7 0 0 0 12 2z" fill="currentColor"/><path d="M9.500 20h5M10.500 22.500h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Hint</button>` : ""}${explain ? `<button class="btn go explainbtn" data-act="${U.boardMode ? "boardExplain" : "coach"}">Explain it, step by step</button>` : ""}${SUBJECT === "math" ? `<button class="chartbtn" data-act="chartOpen" aria-label="Multiplication chart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>` : ""}${padIconHtml()}<button class="micbtn" data-act="askMic" aria-label="Ask Silver">${MIC_ICON}</button></div>`;
 }
 function spadPrompt() {
@@ -7874,7 +7881,24 @@ function applyStepRight(val) {
   }
   save(); render();
 }
+// Learning, not blitzing (Nathan, 2026-12-03: "he's kind of blitzing through it as quick as possible"). On Lessons 78-81
+// Elliot solved only 2-3 of ~40 problems on his own: he tapped Explain right away and clicked through the steps,
+// missing a step 60-150 times a lesson. A wrong answer typed within 4 seconds of the last one is a guess, not a try:
+// it doesn't count, Silver says to slow down, and the keypad rests for 3 seconds.
+function rushGuard() {
+  if (SUBJECT !== "math" || curLesson()?.test) return false;
+  const now = Date.now();
+  if (now < (U.coolUntil || 0)) { U.msg = "Take a breath and read it again first."; U.draft = ""; render(); return true; }
+  const fast = U.lastMissAt && now - U.lastMissAt < 4000;
+  U.lastMissAt = now;
+  if (!fast) return false;
+  U.coolUntil = now + 3000; U.lastMissAt = 0; U.draft = "";
+  U.msg = "Whoa, slow down, partner. Fast guesses don't count. Read it again, then try."; beep(BLIP); render();
+  setTimeout(() => { if (Date.now() >= (U.coolUntil || 0) && U.msg?.startsWith("Whoa")) { U.msg = null; render(); } }, 3100);
+  return true;
+}
 function stepWrong(choice) {
+  if (rushGuard()) return;
   const q = curQ(), s = q.coach.steps[U.step], p = PP(LP(U.lesson), q.id);
   U.lastWrong = choice || U.draft; U.lastWrongFor = q.id; U.lastTrap = s.nudge;
   U.stepWrong++; if (!p.done) p.stepMiss = (p.stepMiss || 0) + 1; U.helped = false; U.helpN = 0;
@@ -7899,7 +7923,7 @@ function finishProblem(clean, proved) {
   const q = curQ(), lp = LP(U.lesson), p = PP(lp, q.id);
   if (!p.done) {
     p.done = true; p.flagged = false; p.firstTry = clean; p.proved = !!proved; p.doneAt = Date.now();
-    U.earned = clean ? 25 + Math.min(U.combo, 10) : proved ? 25 : 15;
+    U.earned = clean ? 40 + Math.min(U.combo, 10) : proved ? 25 : 15; // on his own pays more (2026-12-03)
     if (p.wrong.length && !p.coached) comeback();
     earn(U.earned); if (clean || proved) U.solvedRun++;
   } else U.earned = 0;
@@ -7909,6 +7933,7 @@ function finishProblem(clean, proved) {
 function checkFinal() {
   const q = curQ(); if (!q) return;
   if (U.rv) return reviewCheck();
+  if (Date.now() < (U.coolUntil || 0)) { U.msg = "Take a breath and read it again first."; U.draft = ""; return render(); }
   const l = curLesson(), p = PP(LP(l.id), q.id), val = q.exact ? normExact(U.draft) : norm(U.draft);
   if (!val) { U.msg = "Type your answer first, boss."; return render(); }
   const sealed = q.exact ? hash(`${l.id}|${q.id}|${val}`) : seal(l.id, q.id, val);
@@ -7918,6 +7943,7 @@ function checkFinal() {
     const clean = !p.wrong.length && !p.coached && !p.stepMiss;
     return finishProblem(clean, false);
   }
+  if (rushGuard()) return;
   if (!p.done && !p.wrong.includes(U.draft)) p.wrong.push(U.draft);
   U.wrongNow++; wrongFx();
   if (q.choices) U.off.push(U.draft);
@@ -8637,7 +8663,8 @@ const acts = {
     if (!q?.coach) return;
     { const p = PP(LP(U.lesson), q.id), by = U.mode === "coach" ? q.coach.steps[U.step]?.label : "Getting started"; if (!p.done) { p.hints = (p.hints || 0) + 1; if (by) { p.hintBy = p.hintBy || {}; p.hintBy[by] = (p.hintBy[by] || 0) + 1; } } }
     if (U.mode === "try") {
-      if (U.tryHint !== q.id) { U.tryHint = q.id; return showHint(q.rule ? `Here's the rule. ${q.rule} For example: ${q.example} Tap Hint again and we'll do it together.` : `Here's how to start. ${hintLine(q.coach.steps[0], q, 0)} Tap Hint again and we'll do it together.`); }
+      if (U.tryHint === q.id && Date.now() - (U.tryHintAt || 0) < 6000) { U.msg = "Listen to the rule and the example first, then tap Hint again."; return render(); }
+      if (U.tryHint !== q.id) { U.tryHint = q.id; U.tryHintAt = Date.now(); return showHint(q.rule ? `Here's the rule. ${q.rule} For example: ${q.example} Tap Hint again and we'll do it together.` : `Here's how to start. ${hintLine(q.coach.steps[0], q, 0)} Tap Hint again and we'll do it together.`); }
       U.tryHint = null; U.hintKey = null; startCoach();
     }
     if (U.mode !== "coach") return;
