@@ -4001,7 +4001,7 @@ function schoolView() {
 }
 // The live site is published from GitHub Actions (.github/workflows/publish.yml) on every push to main.
 // iPads can hold an old copy of the game, so a new version loads itself when he isn't mid-problem.
-const GAME_BUILD = "0449d4625ba1";
+const GAME_BUILD = "c6c38f23bc53";
 function checkForUpdate(any) {
   if (GAME_BUILD.startsWith("__") || typeof fetch !== "function") return;
   fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
@@ -4960,6 +4960,34 @@ const SPELLING_LISTS = [
     { w: "every", s: "Try every shot you can." },
     { w: "very", s: "That was a very good kick." },
     { w: "many", s: "How many goals did you score?" },
+  ] },
+  // Elliot's week of 2026-12-07 (Nathan's photo, 2026-12-09): ch after a consonant or two vowels, tch after a short
+  // vowel, and ph for the f sound. Words 21-23 are the vocabulary words; their sentences give the meaning first.
+  // "French" is typed in lowercase and its capital fills itself in.
+  { id: "list-14", title: "Spelling List 14", startsOn: "2026-12-07", words: [
+    { w: "pitcher", s: "The pitcher threw a fast ball over the plate." },
+    { w: "switch", s: "Flip the switch to turn on the barn light." },
+    { w: "catcher", s: "The catcher crouched behind home plate." },
+    { w: "kitchen", s: "Ma baked biscuits in the ranch kitchen." },
+    { w: "stretching", s: "The cowboy was stretching his legs after a long ride." },
+    { w: "speech", s: "The sheriff gave a short speech to the town." },
+    { w: "beach", s: "We rode our horses along the sandy beach." },
+    { w: "branch", s: "A hawk sat on a high branch of the oak tree." },
+    { w: "torch", s: "He held up a torch to light the dark cave." },
+    { w: "French", s: "The French trader sold furs at the fort." },
+    { w: "arch", s: "The ranch gate has a wooden arch over it." },
+    { w: "touch", s: "Don't touch the hot stove." },
+    { w: "nephew", s: "My uncle took his nephew to the rodeo." },
+    { w: "prophet", s: "Elijah was a prophet of God." },
+    { w: "orphan", s: "The orphan colt stayed close to the old mare." },
+    { w: "trophy", s: "The team won a shiny gold trophy." },
+    { w: "dolphin", s: "A dolphin leaped out of the ocean waves." },
+    { w: "graph", s: "We drew a graph of how many cattle we sold." },
+    { w: "photographer", s: "The photographer took a picture of the whole team." },
+    { w: "gopher", s: "A gopher popped its head out of the hole." },
+    { w: "autograph", s: "An autograph is a person's signature. He got the ballplayer's autograph on his ball." },
+    { w: "purchase", s: "Purchase means to buy something. We will purchase a new saddle in town." },
+    { w: "drench", s: "Drench means to soak. A summer storm will drench the trail." },
   ] },
   // Elliot's week of 2026-11-30 (Nathan's photo, 2026-12-02): ck after a short vowel, k after a vowel pair or a
   // consonant, and Thanksgiving words. Words 21-23 are the vocabulary words; their sentences give the meaning first.
