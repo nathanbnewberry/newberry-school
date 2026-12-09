@@ -851,7 +851,7 @@ body[data-view="school"] .sdmaphead b{font-family:Rye,Georgia,serif;font-weight:
   <div id="app"></div>
 </div>
 <div class="fx" id="fx"></div>
-<script src="lessons.js?v=c42d62b1a0"></script>
+<script src="lessons.js?v=178e2bef8a"></script>
 <script>
 const ALL_LESSONS = window.LESSONS || [];
 // One map for math and grammar (Nathan, 2026-11-09): each dated grammar day happens in that school day's math town,
@@ -4001,7 +4001,7 @@ function schoolView() {
 }
 // The live site is published from GitHub Actions (.github/workflows/publish.yml) on every push to main.
 // iPads can hold an old copy of the game, so a new version loads itself when he isn't mid-problem.
-const GAME_BUILD = "353c2b37068d";
+const GAME_BUILD = "0449d4625ba1";
 function checkForUpdate(any) {
   if (GAME_BUILD.startsWith("__") || typeof fetch !== "function") return;
   fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
@@ -5908,6 +5908,27 @@ const WHY = {
   "Larger minus smaller": "It worked because faster means less time, so the slower rider's time is the faster time plus the difference.",
   "Percent of equal parts": "It worked because the whole is 100 percent, so sharing 100 equally among the parts gives each part its percent.",
   "Liters and milliliters": "It worked because 1000 milliliters fill one liter, so every liter adds another 1000.",
+  // Lessons 85 and 86 (2026-12-09).
+  "Times 10, 100, 1000": "It worked because each zero in 10, 100 or 1000 moves every digit one place bigger, so you tacked on that many zeros.",
+  "Money times 10, 100, 1000": "It worked because you multiplied the cents like a whole number, adding the zeros, then put the dot back 2 places from the right for dollars and cents.",
+  "Round numbers with money": "It worked because you multiplied the front digits, tacked on every zero, cents included, then put the dot 2 places from the right.",
+  "Multiplying round numbers": "It worked because you multiplied the front digits first, then tacked on every zero from both numbers.",
+  "Twice as many on a bar graph": "It worked because twice as many means doubling, so you doubled Jay's bar and found the bar that reached that number.",
+  "Goal minus so far": "It worked because the goal is the whole, so taking away what's already done left how many more are needed.",
+  "Percent of an area": "It worked because length times width gave the whole area, and 50 percent is half, so you took half of it.",
+  "Price times count plus tax": "It worked because the price times how many gave the cost of them all, then the tax got added on top.",
+  "Picking a sensible size": "It worked because you pictured each size next to the real thing and kept the one that fit.",
+  "Right triangles": "It worked because perpendicular sides meet in a square corner, and a triangle with a square corner is a right triangle.",
+  "Percent not in the part": "It worked because the whole is 100 percent, so taking away the part's percent left the percent that wasn't in it.",
+  "Cubes then divide": "It worked because you turned the cube into a plain number first, 2 × 2 × 2, then divided by it.",
+  "Angles bigger than a square corner": "It worked because 135° is a square corner plus half of one, so it was the corner opened wider than a square corner.",
+  "Counting back time": "It worked because she has to leave before she arrives, so you counted back from the arrival time, to the hour first, then into the hour before.",
+  "Some went away": "It worked because the before weight minus the after weight leaves exactly what was cut away.",
+  "Decimals as fractions": "It worked because the number of places after the dot tells how many zeros go in the bottom number: 1 place is tenths, 2 is hundredths, 3 is thousandths.",
+  "Decimals, parentheses first": "It worked because you did the part in parentheses first, then lined up the dots to subtract.",
+  "Squares and a missing number": "It worked because you turned every square into a plain number, then took what you knew away from the total to leave N.",
+  "Naming tenths": "It worked because you said the whole number, then and, then the tenths, since 1 place after the dot or a bottom of 10 means tenths.",
+  "Naming polygons by sides": "It worked because a polygon is named by counting its sides: 8 sides is an octagon and 4 equal sides with square corners is a square.",
   // Lesson 84 (2026-11-16).
   "Thousandths as decimals": "It worked because 1000 has 3 zeros, so the decimal needs 3 places after the dot, and 0s held any empty places.",
   "Decimals as thousandths": "It worked because 3 places after the dot means thousandths, so the digits after the dot went on top of 1000.",
