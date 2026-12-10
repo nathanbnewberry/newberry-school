@@ -4001,7 +4001,7 @@ function schoolView() {
 }
 // The live site is published from GitHub Actions (.github/workflows/publish.yml) on every push to main.
 // iPads can hold an old copy of the game, so a new version loads itself when he isn't mid-problem.
-const GAME_BUILD = "c6c38f23bc53";
+const GAME_BUILD = "80c5fecdeac5";
 function checkForUpdate(any) {
   if (GAME_BUILD.startsWith("__") || typeof fetch !== "function") return;
   fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
@@ -5713,7 +5713,8 @@ function pageView(l, r) {
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const curItemIsStampede = () => U.view === "ride" && !U.qid && U.items?.[U.i]?.type === "stampede";
 function openChart() {
-  if (curItemIsStampede()) clearTimeout(stTimer);
+  // The steer stops where it is while the chart is open, then runs on from the same spot (2026-12-10: it waited at the fence).
+  if (curItemIsStampede()) { clearTimeout(stTimer); const st = document.getElementById("steer"); if (st) { st.style.animationPlayState = "paused"; st.querySelector("svg")?.style.setProperty("animation-play-state", "paused"); } U.stPausedAt = U.stPausedAt || Date.now(); }
   document.getElementById("chartbox")?.remove();
   const table = LP(U.lesson)?.facts?.bonus ? undefined : sheetTable(curLesson()?.factsList), nums = table === undefined ? Array.from({ length: 12 }, (_, i) => i + 1) : Array.from({ length: 11 }, (_, i) => i), rows = table === undefined ? nums : [table];
   const box = document.createElement("div"); box.id = "chartbox"; box.className = "chartbox"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Multiplication chart");
@@ -5721,7 +5722,7 @@ function openChart() {
   document.body.appendChild(box);
   const say = box.querySelector("#chartsay");
   box.addEventListener("click", (e) => {
-    if (e.target === box) { box.remove(); if (curItemIsStampede()) { U.stBorn = 0; render(); } return; }
+    if (e.target === box) { box.remove(); if (curItemIsStampede()) { if (U.stBorn && U.stPausedAt) U.stBorn += Date.now() - U.stPausedAt; U.stPausedAt = 0; render(); } return; }
     const t = e.target.closest("[data-r],[data-c]"); if (!t) return;
     const prev = box.dataset.pick ? box.dataset.pick.split(",") : ["", ""];
     const r = t.dataset.r || prev[0], c = t.dataset.c || prev[1];
@@ -5796,7 +5797,8 @@ function bonusHerd(l) {
 }
 const factsCount = () => factsLesson()?.factsList?.length || 100;
 // The one times table a facts sheet is built on, such as 7 for the sevens sheet.
-const sheetTable = (list) => { const times = list?.filter((x) => x[2] !== "-"); return times?.[0]?.find((n) => times.every((x) => x.includes(n))); };
+// Only times facts count, and only their two numbers: a division sheet's ÷ sign once read as its table (2026-12-10, a chart of NaN).
+const sheetTable = (list) => { const times = list?.filter((x) => !x[2] || x[2] === "×").map((x) => [x[0], x[1]]); return times?.length ? times[0].find((n) => times.every((x) => x.includes(n))) : undefined; };
 function factsState() {
   const lp = LP(U.lesson), sheetNow = curLesson()?.factsList;
   if (!lp.facts || lp.facts.done || (sheetNow && !lp.facts.bonus && lp.facts.order?.length !== sheetNow.length)) {
@@ -5823,14 +5825,16 @@ function stampedeView(pips) {
   clearTimeout(stTimer);
   if (U.stBreak) return hudRide() + bubble(`${f.i} steers in the pen, ${f.order.length - f.i} to go. Shake out your hands.`) + `<div class="console center pop"><div class="big">${f.i} of ${f.order.length}</div><button class="btn go wide" data-act="stGo">KEEP GOING</button></div>`;
   const [a, b] = f.order[f.i], key = `${f.i}|${a}|${b}`, now = Date.now();
-  if (U.stKey !== key || !U.stBorn || now - U.stBorn >= U.stDur) { U.stKey = key; U.stBorn = now; U.stDur = stDuration(); }
-  stTimer = setTimeout(stEscape, U.stBorn + U.stDur - now);
+  const paused = !!(U.stPausedAt && document.getElementById("chartbox"));
+  if (!paused) U.stPausedAt = 0;
+  if (U.stKey !== key || !U.stBorn || (!paused && now - U.stBorn >= U.stDur)) { U.stKey = key; U.stBorn = now; U.stDur = stDuration(); }
+  if (!paused) stTimer = setTimeout(stEscape, U.stBorn + U.stDur - now);
   U.factT = U.factT || now;
   const gold = (f.i + 1) % 10 === 0, streak = U.stStreak || 0, last = LP(U.lesson).factsResult;
   const dots = Array.from({ length: f.order.length }, (_, i) => `<i class="${i < f.i ? "on" : ""}"></i>`).join("");
   const total = f.order.length, tick = total >= 50 ? 10 : 5, count = `<div class="stcount" role="img" aria-label="${f.i} roped, ${total - f.i} to go"><div class="stnum"><b>${f.i}</b><small>roped</small></div><div class="stbar" style="--seg:${(tick / total) * 100}%"><i style="width:${(f.i / total) * 100}%"></i></div><div class="stnum left"><b>${total - f.i}</b><small>to go</small></div></div>`;
   return hudRide() + bubble(U.msg || f.title || "Type the answer to rope him before he hits the fence!", U.msg ? "shake" : "", !U.msg) +
-    `<div class="bookpage stgame"><div class="stfield" id="stfield">${count}<div class="stpen"><div class="stdots">${dots}</div></div><div class="stfence"></div><div class="steer ${gold ? "gold" : ""}" id="steer" style="animation-duration:${U.stDur}ms;animation-delay:-${now - U.stBorn}ms">${STEER}<div class="stsign">${a} ${factSign(f.order[f.i])} ${b} = <span>${esc(U.draft) || "?"}</span></div></div></div><div class="stinfo"><span class="chip ${streak >= 5 ? "hot" : ""}">Rope streak ${streak}</span>${gold ? `<span class="chip gold">Gold steer: +$3</span>` : ""}${last ? `<span class="chip">Last time ${fmtTime(last.secs)}</span>` : ""}</div><button class="btn dark wide stchart" data-act="chartOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18" fill="none" stroke="currentColor" stroke-width="2"/></svg>Times chart</button>${padHtml()}</div>`;
+    `<div class="bookpage stgame"><div class="stfield" id="stfield">${count}<div class="stpen"><div class="stdots">${dots}</div></div><div class="stfence"></div><div class="steer ${gold ? "gold" : ""}" id="steer" style="animation-duration:${U.stDur}ms;animation-delay:-${(paused ? U.stPausedAt : now) - U.stBorn}ms${paused ? ";animation-play-state:paused" : ""}">${STEER}<div class="stsign">${a} ${factSign(f.order[f.i])} ${b} = <span>${esc(U.draft) || "?"}</span></div></div></div><div class="stinfo"><span class="chip ${streak >= 5 ? "hot" : ""}">Rope streak ${streak}</span>${gold ? `<span class="chip gold">Gold steer: +$3</span>` : ""}${last ? `<span class="chip">Last time ${fmtTime(last.secs)}</span>` : ""}</div><button class="btn dark wide stchart" data-act="chartOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18" fill="none" stroke="currentColor" stroke-width="2"/></svg>Times chart</button>${padHtml()}</div>`;
 }
 // The rope flies out, loops the steer and hauls it back to the pen. Drawn over the page so typing the next answer can't cut it off.
 function stCaught(box) {
