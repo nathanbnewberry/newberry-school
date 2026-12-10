@@ -2022,6 +2022,12 @@ function schoolPlan() {
   if (KID.id === "elliot" && !S.elliotMathBack1) { S.elliotMathBack1 = 1; S.schoolPlan.forEach((x) => { if (x.id === "math") x.on = true; if (x.id === "mathcheck") x.on = false; }); const m = S.schoolPlan.findIndex((x) => x.id === "math"), c = S.schoolPlan.findIndex((x) => x.id === "mathcheck"); if (m >= 0 && c >= 0 && m > c) { const [it] = S.schoolPlan.splice(m, 1); S.schoolPlan.splice(c, 0, it); } }
   // Elliot's grammar is off for now (Nathan, 2026-12-02). A parent can turn it back on from the Parent page.
   if (KID.id === "elliot" && !S.elliotGrammarOff1) { S.elliotGrammarOff1 = 1; const g = S.schoolPlan.find((x) => x.id === "grammar"); if (g) g.on = false; }
+  // Finley practices piano in another app now (Nathan, 2026-12-10): his Piano card is a check-off he taps when done, in Piano Hero's spot.
+  if (KID.id === "finn" && !S.finnPianoCheck1) {
+    S.finnPianoCheck1 = 1;
+    if (!S.schoolPlan.some((x) => x.id === "pianocheck")) { const d = SCHOOL_DEFAULT.find((x) => x.id === "pianocheck"); const at = S.schoolPlan.findIndex((x) => x.id === "piano"); S.schoolPlan.splice(at >= 0 ? at + 1 : S.schoolPlan.length, 0, { ...d }); }
+    S.schoolPlan.find((x) => x.id === "pianocheck").on = true; const o = S.schoolPlan.find((x) => x.id === "piano"); if (o) o.on = false;
+  }
   // Finley finished the 4s on 2026-12-02 but stayed on them (the move to the next table was skipped); start him on the 5s.
   if (KID.id === "finn" && !S.timesFix1) { S.timesFix1 = 1; S.timesNext = Math.max(S.timesNext || 0, 1); const t3 = S.days?.["2026-12-03"]; if (t3?.timesTable === 4) t3.timesAdvanced = 1; }
   if (!S.timesName1) { S.timesName1 = 1; const t = S.schoolPlan.find((x) => x.id === "sevens"); if (t) t.name = "Times Tables"; }
@@ -4001,7 +4007,7 @@ function schoolView() {
 }
 // The live site is published from GitHub Actions (.github/workflows/publish.yml) on every push to main.
 // iPads can hold an old copy of the game, so a new version loads itself when he isn't mid-problem.
-const GAME_BUILD = "80c5fecdeac5";
+const GAME_BUILD = "ad1850f1fbe2";
 function checkForUpdate(any) {
   if (GAME_BUILD.startsWith("__") || typeof fetch !== "function") return;
   fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
