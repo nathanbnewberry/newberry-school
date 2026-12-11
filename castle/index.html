@@ -3,6 +3,8 @@
 (function () {
   var kid = null; try { kid = JSON.parse(localStorage.getItem("family-kid") || "null"); } catch (e) {}
   if (!kid) { location.replace("../"); return; }
+  // School focus (Nathan, 2026-12-11): only children for whom this game is schoolwork can open it; the parent settings link still works. Delete these two lines to bring it back.
+  if (["myla"].indexOf(kid.id) < 0 && !/parents=1/.test(location.search)) { location.replace("../"); return; }
   window.FG_KID = kid;
   var base = "lc-profiles-v2", ns = function (k) { return String(k).indexOf(base) === 0 ? k + "::" + kid.id : k; }, P = Storage.prototype, g = P.getItem, s = P.setItem, r = P.removeItem;
   P.getItem = function (k) { return g.call(this, ns(k)); };

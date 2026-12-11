@@ -1898,6 +1898,13 @@ const SCHOOL_ICONS = {
 };
 const WEEKDAYS = [1, 2, 3, 4, 5];
 const FAMILY_GAMES = [{ id: "castle", name: "The Learning Castle", path: "castle/" }, { id: "pirates", name: "Cannon Math Pirates", path: "pirates/" }];
+// School focus (Nathan, 2026-12-11: "hide the pirate game and the castle game ... turn off ... build the houses ... so they're focused"):
+// Castle and Pirates are hidden unless they are a child's schoolwork (Myla's Castle), and the Store, 3D ranch and My Town are off.
+// Set SCHOOL_FOCUS to false to bring them all back. The castle/ and pirates/ pages send a child back here too.
+const SCHOOL_FOCUS = true;
+const gameOff = (id) => SCHOOL_FOCUS && FAMILY_GAMES.some((g) => g.id === id) && !(KID_PLANS[KID.id]?.games || []).includes(id);
+const BUILD_VIEWS = ["store", "build", "ranch", "empire"];
+const buildOff = () => SCHOOL_FOCUS;
 // Finn works on plus and minus, Myla on colors and shapes, so each sees only the games at that level.
 const KID_PLANS = {
   finn: { on: ["verse", "bible", "presidents", "sevens", "mommath", "capitals", "spelling", "grammar", "piano", "typing", "reading"], reading: 30, games: [], focus: "" },
@@ -3883,7 +3890,7 @@ function lessonReviewView() {
   }).join("");
   return `<div class="hud"><button class="btn mapbig" data-act="view" data-v="school">&#9664; Back</button><h2>${l.subject === "grammar" ? `Grammar: ${esc(l.town)}` : `${esc(l.town)}${l.place ? `, ${esc(l.place.state)}` : ""} &#183; ${lessonLabel(l)}`}</h2><span class="chip nug"><i></i>$${S.nuggets}</span></div>
   ${bubble(`Here's everything you did in ${l.town}. Tap any problem to see it again.`, "", true)}
-  <div class="revwrap"><div class="revranch"><button class="ranchopen" data-act="view" data-v="build">${ranchSvg()}</button><p class="revstats">${sections} of ${must.length} sections &#183; ${doneQ} of ${allQ.length} problems &#183; ${built} ranch ${built === 1 ? "piece" : "pieces"} &#183; ${trophies} ${trophies === 1 ? "trophy" : "trophies"}</p><div class="revbtns"><button class="btn dark" data-act="view" data-v="ranch">Visit the ranch</button><button class="btn dark" data-act="view" data-v="store">${esc(l.town)} Store</button></div>${lessonFinished(l) && !lp.completed ? `<button class="btn go wide" data-act="reward">Claim your badge! +$100</button>` : ""}<button class="btn dark wide" data-act="reviewTown">See the town map</button></div><div class="revwork">${rows}</div></div>`;
+  <div class="revwrap"><div class="revranch">${buildOff() ? `<span class="ranchopen">${ranchSvg()}</span>` : `<button class="ranchopen" data-act="view" data-v="build">${ranchSvg()}</button>`}<p class="revstats">${sections} of ${must.length} sections &#183; ${doneQ} of ${allQ.length} problems &#183; ${built} ranch ${built === 1 ? "piece" : "pieces"} &#183; ${trophies} ${trophies === 1 ? "trophy" : "trophies"}</p><div class="revbtns"><button class="btn dark" data-act="view" data-v="ranch">Visit the ranch</button><button class="btn dark" data-act="view" data-v="store">${esc(l.town)} Store</button></div>${lessonFinished(l) && !lp.completed ? `<button class="btn go wide" data-act="reward">Claim your badge! +$100</button>` : ""}<button class="btn dark wide" data-act="reviewTown">See the town map</button></div><div class="revwork">${rows}</div></div>`;
 }
 // This week's lessons show first; earlier ones fold behind one button so the row doesn't keep growing (Nathan, 2026-11-09).
 function weekKeys() { const d = new Date(); d.setHours(12, 0, 0, 0); const wd = d.getDay(); d.setDate(d.getDate() + (wd === 0 ? 1 : wd === 6 ? 2 : 1 - wd)); const f = new Date(d); f.setDate(d.getDate() + 6); return [dateKey(d), dateKey(f)]; }
@@ -4007,7 +4014,7 @@ function schoolView() {
 }
 // The live site is published from GitHub Actions (.github/workflows/publish.yml) on every push to main.
 // iPads can hold an old copy of the game, so a new version loads itself when he isn't mid-problem.
-const GAME_BUILD = "ad1850f1fbe2";
+const GAME_BUILD = "c727c76be1df";
 function checkForUpdate(any) {
   if (GAME_BUILD.startsWith("__") || typeof fetch !== "function") return;
   fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
@@ -4297,12 +4304,12 @@ function netWorthRows() {
   return rows;
 }
 function meView() {
-  const tab = U.meTab || "look", nug = `<span class="chip nug"><i></i>$${S.nuggets}</span>`;
-  const tabs = [["look", "Look"], ["gear", "Gear"], ["worth", "Net worth"], ["biz", "Businesses"]].map(([k, t]) => `<button class="metab ${tab === k ? "on" : ""}" data-act="meTab" data-k="${k}">${t}</button>`).join("");
+  const tab = buildOff() && !["look", "worth"].includes(U.meTab) ? "look" : U.meTab || "look", nug = `<span class="chip nug"><i></i>$${S.nuggets}</span>`;
+  const tabs = [["look", "Look"], ["gear", "Gear"], ["worth", "Net worth"], ["biz", "Businesses"]].filter(([k]) => !buildOff() || k === "look" || k === "worth").map(([k, t]) => `<button class="metab ${tab === k ? "on" : ""}" data-act="meTab" data-k="${k}">${t}</button>`).join("");
   let body = "";
   if (tab === "look") body = Object.keys(LOOKS).map((k) => `<div class="merow"><b>${LOOK_NAMES[k]}</b><div class="meswatch">${LOOKS[k].map(([c, name]) => `<button class="sw ${lk(k) === c ? "on" : ""}" style="background:${c}" data-act="lookSet" data-k="${k}" data-v="${c}" aria-label="${esc(name)}"></button>`).join("")}</div></div>`).join("");
   if (tab === "gear") body = `<div class="megrid">${GEAR.map((g) => { const own = gearOwned(g.id), on = S.look?.weapon === g.id; return `<div class="item ${own ? "owned" : ""}"><svg class="itempic" viewBox="${g.view}" aria-hidden="true">${g.draw}</svg><div class="itemtext"><b>${esc(g.name)}</b><span class="sub">${esc(g.note)}</span></div>${own ? `<button class="btn small ${on ? "go" : "dark"}" data-act="gearWear" data-id="${g.id}">${on ? "&#10003; Carrying" : "Carry it"}</button>` : `<button class="btn small" data-act="gearBuy" data-id="${g.id}" ${S.nuggets < g.cost ? "disabled" : ""}>$${g.cost}</button>`}</div>`; }).join("")}</div>`;
-  if (tab === "worth") { const rows = netWorthRows(), total = rows.reduce((n, r) => n + r.value, 0), daily = rows.reduce((n, r) => n + r.daily, 0); body = `<p class="mebiz">Net worth is everything you own added up: your cash plus what your ranches, town and businesses are worth. Profit is what each one makes after paying its workers and supplies.</p><table class="networth"><thead><tr><th>What you own</th><th>Worth</th><th>Profit a day</th></tr></thead><tbody>${rows.map((r) => `<tr><td><b>${esc(r.name)}</b>${r.note ? `<small>${esc(r.note)}</small>` : ""}</td><td>$${r.value.toLocaleString()}</td><td>${r.daily ? `$${r.daily.toLocaleString()}` : "&#8212;"}</td></tr>`).join("")}</tbody><tfoot><tr><td>Net worth</td><td>$${total.toLocaleString()}</td><td>$${daily.toLocaleString()} a day</td></tr></tfoot></table><button class="btn go" data-act="view" data-v="empire">&#127960;&#65039; Build my town</button>`; }
+  if (tab === "worth") { const rows = netWorthRows(), total = rows.reduce((n, r) => n + r.value, 0), daily = rows.reduce((n, r) => n + r.daily, 0); body = `<p class="mebiz">Net worth is everything you own added up: your cash plus what your ranches, town and businesses are worth. Profit is what each one makes after paying its workers and supplies.</p><table class="networth"><thead><tr><th>What you own</th><th>Worth</th><th>Profit a day</th></tr></thead><tbody>${rows.map((r) => `<tr><td><b>${esc(r.name)}</b>${r.note ? `<small>${esc(r.note)}</small>` : ""}</td><td>$${r.value.toLocaleString()}</td><td>${r.daily ? `$${r.daily.toLocaleString()}` : "&#8212;"}</td></tr>`).join("")}</tbody><tfoot><tr><td>Net worth</td><td>$${total.toLocaleString()}</td><td>$${daily.toLocaleString()} a day</td></tr></tfoot></table>${buildOff() ? "" : `<button class="btn go" data-act="view" data-v="empire">&#127960;&#65039; Build my town</button>`}`; }
   if (tab === "biz") { const inc = bizIncome(); body = `<p class="mebiz">${inc ? `Your businesses pay <b>$${inc}</b> every day you finish all your school.` : "Buy a business and it pays you every day you finish all your school. Grow it to earn more."}</p><div class="megrid">${BIZ.map((b) => { const lv = bizLevel(b.id), max = lv >= BIZ_MAX, cost = bizNext(b); return `<div class="item ${lv ? "owned" : ""}"><span class="bizic">${b.icon}</span><div class="itemtext"><b>${esc(b.name)}</b><span class="sub">${lv ? `Level ${lv} &#183; pays $${b.pay * lv} a day` : `Pays $${b.pay} a day`}</span><span class="stars">${Array.from({ length: BIZ_MAX }, (_, n) => (n < lv ? "&#9733;" : "&#9734;")).join("")}</span></div>${max ? `<span class="builtmark">&#10003; Biggest</span>` : `<button class="btn small" data-act="bizBuy" data-id="${b.id}" ${S.nuggets < cost ? "disabled" : ""}>${lv ? "Grow" : "Buy"} $${cost}</button>`}</div>`; }).join("")}</div>`; }
   return `<div class="hud storehud mehud"><button class="btn mapbig" data-act="view" data-v="school">&#9664; Back</button><h2>My Cowboy</h2>${nug}${familyKids().length > 1 ? `<button class="btn go small" data-act="kidOut">&#128101; Switch player</button>` : ""}<button class="btn dark small" data-act="view" data-v="parent">Parents</button></div><div class="mewrap"><div class="mehero"><svg viewBox="-36 -58 72 76" aria-hidden="true">${riderToken(false).replace('id="token"', "")}</svg><b>${esc(KID.name)}</b><button class="btn small dark" data-act="view" data-v="store">&#127968; Build my ranch</button></div><div class="mebody"><div class="metabs">${tabs}</div>${body}</div></div>`;
 }
@@ -5549,7 +5556,7 @@ function townMapSvg(l, H = 640) {
     ${compass(60, 80 - pad * .8)}
     ${l.place && US_STATES[l.place.state] ? `<g pointer-events="none" transform="translate(0 ${pad})"><rect x="958" y="478" width="196" height="148" rx="12" fill="#f4e4bd" stroke="#3a2412" stroke-width="3"/><text x="1056" y="502" text-anchor="middle" font-family="Rye,Georgia,serif" font-size="17" fill="#3a2412">${esc(l.place.state)}</text><g data-fit="978 512 156 88" data-star="${(look?.star || [.5, .5]).join(" ")}"><path d="${US_STATES[l.place.state].d}" fill="#c8602c" stroke="#3a2412" stroke-width="1.500" vector-effect="non-scaling-stroke"/><g class="capstar"><circle r="9" fill="#fff" opacity=".85"/><path d="M0-8L2.400-2.500 8.500-2.500 3.600 1.300 5.300 7.500 0 3.800-5.300 7.500-3.600 1.300-8.500-2.500-2.400-2.500Z" fill="#c8202c"/></g></g><text x="1056" y="618" text-anchor="middle" font-family="Rye,Georgia,serif" font-size="13" fill="#3a2412">&#9733; ${esc(l.hostTown || l.town)}</text></g>` : ""}
     ${townExtras(l, pts)}
-    ${pad ? ranchStop(995, 112 - pad * .8, 170) : ranchStop(1045, 122, 122)}
+    ${buildOff() ? "" : pad ? ranchStop(995, 112 - pad * .8, 170) : ranchStop(1045, 122, 122)}
     ${riderToken()}</g></svg>`;
 }
 // Grammar happens inside the town's schoolhouse, with one desk per section and no map of its own (Nathan, 2026-11-09:
@@ -5647,7 +5654,7 @@ function homeView() {
   <div class="hud"><button class="link" data-act="mute">${S.muted ? "Game sounds on" : "Game sounds off"}</button><button class="link" data-act="view" data-v="parent">Parents</button></div>`;
 }
 const ranchStop = (x, y, w) => { const h = w * .6; return `<g class="stop" data-act="view" data-v="store" role="button" tabindex="0" aria-label="The family ranch. Tap to build."><rect x="${x - 4}" y="${y - 4}" width="${w + 8}" height="${h + 8}" rx="8" fill="#3a2412"/>${ranchSvg(`x="${x}" y="${y}" width="${w}" height="${h}"`)}<g transform="translate(${x + w / 2} ${y + h + 6})"><rect x="-68" y="-13" width="136" height="26" rx="6" fill="#7b2d1c" stroke="#3a2412" stroke-width="2"/><text y="6" text-anchor="middle" font-family="Rye,Georgia,serif" font-size="14" fill="#ffe7a8">Family Ranch</text></g></g>`; };
-const navRight = () => `<span class="navright"><span class="chip nug"><i></i>$${S.nuggets}</span>${U.view === "school" ? "" : `<button class="btn go small" data-act="view" data-v="school">&#9664; Back</button>`}<button class="btn dark small" data-act="view" data-v="arcade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V8h18v13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 8l3-5h14l3 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6 12h5v7l-5-1.500zM18 12h-5v7l5-1.500z" fill="currentColor"/></svg>Games</button>${LESSONS.length ? `<button class="btn dark small" data-act="view" data-v="store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M5 10v11h14V10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 21v-6h4v6" fill="currentColor"/></svg>Store</button>` : ""}<button class="btn dark small" data-act="view" data-v="empire">&#127960;&#65039; Town</button><button class="mebtn" data-act="whoMenu" aria-label="${esc(KID.name)}: switch player or open my cowboy"><svg viewBox="-32 -56 64 74" aria-hidden="true">${riderToken(false).replace('id="token"', "")}</svg><b>${esc(KID.name)}</b></button>${U.whoMenu ? `<div class="whomenu">${familyKids().map((k, i) => `<button class="${k.id === KID.id ? "on" : ""}" ${k.id === KID.id ? "disabled" : `data-act="kidUse" data-id="${esc(k.id)}"`}><i style="background:${KID_COLORS[i % KID_COLORS.length]}">${esc(k.name[0])}</i>${esc(k.name)}${k.id === KID.id ? " &#10003;" : ""}</button>`).join("")}<hr><button data-act="view" data-v="me">&#129312; My Cowboy</button><button data-act="view" data-v="parent">&#128106; Parents</button></div>` : ""}</span>`;
+const navRight = () => `<span class="navright"><span class="chip nug"><i></i>$${S.nuggets}</span>${U.view === "school" ? "" : `<button class="btn go small" data-act="view" data-v="school">&#9664; Back</button>`}<button class="btn dark small" data-act="view" data-v="arcade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V8h18v13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 8l3-5h14l3 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6 12h5v7l-5-1.500zM18 12h-5v7l5-1.500z" fill="currentColor"/></svg>Games</button>${LESSONS.length && !buildOff() ? `<button class="btn dark small" data-act="view" data-v="store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M5 10v11h14V10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 21v-6h4v6" fill="currentColor"/></svg>Store</button>` : ""}${buildOff() ? "" : `<button class="btn dark small" data-act="view" data-v="empire">&#127960;&#65039; Town</button>`}<button class="mebtn" data-act="whoMenu" aria-label="${esc(KID.name)}: switch player or open my cowboy"><svg viewBox="-32 -56 64 74" aria-hidden="true">${riderToken(false).replace('id="token"', "")}</svg><b>${esc(KID.name)}</b></button>${U.whoMenu ? `<div class="whomenu">${familyKids().map((k, i) => `<button class="${k.id === KID.id ? "on" : ""}" ${k.id === KID.id ? "disabled" : `data-act="kidUse" data-id="${esc(k.id)}"`}><i style="background:${KID_COLORS[i % KID_COLORS.length]}">${esc(k.name[0])}</i>${esc(k.name)}${k.id === KID.id ? " &#10003;" : ""}</button>`).join("")}<hr><button data-act="view" data-v="me">&#129312; My Cowboy</button><button data-act="view" data-v="parent">&#128106; Parents</button></div>` : ""}</span>`;
 function townView() {
   const l = curLesson(), lp = LP(l.id), learned = !!lp.rides.learn, at = LESSONS.indexOf(l), prev = LESSONS[at - 1], nxt = LESSONS[at + 1];
   return `<div class="hud"><button class="btn mapbig" data-act="view" data-v="school">&#9664; Back</button><span class="chip nug"><i></i>$${S.nuggets}</span></div>
@@ -6364,7 +6371,7 @@ const hugScene = () => `<svg class="hugscene" viewBox="40 -40 220 180" role="img
 function rideEndView() {
   const l = curLesson(), shots = Math.max(3, Math.min(U.solvedRun, 6)), nx = nextRide(l), factsEnd = rideOf(l, U.ride)?.kind === "facts";
   return `<div class="clearhead pop hughead">${NO_NORA() ? "" : hugScene()}<div><div class="big">You did it!</div><p class="noracheer">${esc(U.hugLine || NORA_CHEERS[0])}</p><p>${esc(rideOf(l, U.ride).name)} is finished. You have <strong>$${S.nuggets}</strong> and <strong>${shots} boosts</strong>.</p>${!nx && lessonFinished(l) && !LP(l.id).completed ? `<button class="btn go wide nextbtn" data-act="reward">Claim your badge</button>` : `<button class="btn go wide nextbtn" data-act="backTown">${nx ? `Next up: ${esc(nx.name)}` : "Back to the map"}</button>`}${factsEnd ? `<p class="keepline">You're done with your facts for today. Keep going if you want to earn more!</p><button class="btn dark wide" data-act="stPlay">Rope a new herd and earn more</button>` : ""}</div></div>
-  <p class="tag">Build the ${esc(l.town)} ${esc(ranchLook().home)}</p>${shopRow()}
+  ${buildOff() ? "" : `<p class="tag">Build the ${esc(l.town)} ${esc(ranchLook().home)}</p>${shopRow()}`}
   <p class="tag">Or head to the Saloon and play a game</p>
   <div class="games gamepicks small">
     ${gameCard("stampede", 'data-act="stPlay"', "Facts Stampede", `Rope ${factsCount()} steers.`)}
@@ -6373,8 +6380,8 @@ function rideEndView() {
     ${gameCard("duel", `data-act="game" data-g="duel" data-n="${shots}"`, "High Noon", NO_NORA() ? "Beat the outlaw on the draw." : "Save Nora.")}
     ${gameCard("dribble", `data-act="game" data-g="dribble" data-n="${shots}"`, "Soccer Star", "Dribble past the defenders, then shoot.")}
     ${gameCard("piano", 'data-act="pianoOpen"', "Piano Hero", "Play real songs on the piano.")}
-    ${gameCard("castle", 'data-act="openGame" data-g="castle"', "The Learning Castle", "Clear the castle room by room.")}
-    ${gameCard("pirates", 'data-act="openGame" data-g="pirates"', "Cannon Math Pirates", "Fire the cannons, sink the ships.")}
+    ${gameOff("castle") ? "" : gameCard("castle", 'data-act="openGame" data-g="castle"', "The Learning Castle", "Clear the castle room by room.")}
+    ${gameOff("pirates") ? "" : gameCard("pirates", 'data-act="openGame" data-g="pirates"', "Cannon Math Pirates", "Fire the cannons, sink the ships.")}
   </div>`;
 }
 const kickScene = () => `<svg id="pitch" viewBox="0 0 360 250" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A soccer goal with a keeper">
@@ -6474,7 +6481,7 @@ function gameEndView() {
   const card = (art, attrs, label, cls = "") => `<button class="endcard ${cls}" ${attrs}><span class="endart">${art}</span><b>${label}</b></button>`;
   const tiles = `<span class="endtiles">${["run", "gallery", "duel", "stampede"].map((k) => gameArt[k]).join("")}</span>`;
   const mapArt = `<svg class="gameart" viewBox="0 0 200 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="110" fill="#e9d6a6"/><path d="M0 84c30-22 58 12 90-8s54-44 110-36" fill="none" stroke="#7b2d1c" stroke-width="5" stroke-dasharray="10 8"/><path d="M34 40l14-22 14 22zM54 44l12-18 12 18z" fill="#8c6b8f"/><circle cx="150" cy="74" r="14" fill="#6d8c3c"/><path d="M162 20l14 14M176 20l-14 14" stroke="#c8202c" stroke-width="6" stroke-linecap="round"/></svg>`;
-  const ranch = e.saved ? card(ranchSvg(), 'data-act="view" data-v="store"', "Build the ranch", "first") : "";
+  const ranch = e.saved && !buildOff() ? card(ranchSvg(), 'data-act="view" data-v="store"', "Build the ranch", "first") : "";
   const again = g ? card(gameArt[g.kind] || tiles, `data-act="game" data-g="${g.kind}" data-n="5" data-free="1"`, "Play again", e.saved ? "" : "first") : "";
   const another = card(tiles, 'data-act="view" data-v="arcade"', "Pick a new game");
   const onward = g?.free ? card(mapArt, 'data-act="view" data-v="school"', "Back to School Day") : done && !LP(l.id).completed ? card(mapArt, 'data-act="reward"', "Claim your badge", "first") : card(mapArt, 'data-act="backTown"', "Back to the map");
@@ -6522,8 +6529,8 @@ function arcadeView() {
     ${gameCard("duel", 'data-act="game" data-g="duel" data-n="5" data-free="1"', "High Noon", NO_NORA() ? "Beat the outlaw on the draw." : "Beat the outlaw on the draw and save Nora.")}
     ${gameCard("dribble", 'data-act="game" data-g="dribble" data-n="5" data-free="1"', "Soccer Star", "Dribble past the defenders, then take the shot.")}
     ${gameCard("piano", 'data-act="pianoOpen"', "Piano Hero", "Learn real songs on the real piano.")}
-    ${gameCard("castle", 'data-act="openGame" data-g="castle"', "The Learning Castle", "Clear the castle one room at a time.")}
-    ${gameCard("pirates", 'data-act="openGame" data-g="pirates"', "Cannon Math Pirates", "Fire the cannons and sink the ships.")}
+    ${gameOff("castle") ? "" : gameCard("castle", 'data-act="openGame" data-g="castle"', "The Learning Castle", "Clear the castle one room at a time.")}
+    ${gameOff("pirates") ? "" : gameCard("pirates", 'data-act="openGame" data-g="pirates"', "Cannon Math Pirates", "Fire the cannons and sink the ships.")}
   </div>`;
 }
 function betterNote(l) {
@@ -8775,7 +8782,7 @@ const acts = {
     if (d.g === "dribble") startDribble();
     if (d.g === "duel") { duel = { shots: [], n: Math.min(+d.n, 5), state: "intro" }; drawScore("dscore", duel.shots, duel.n); }
   },
-  openGame(d) { save(); location.href = `${d.g}/`; },
+  openGame(d) { if (gameOff(d.g)) return; save(); location.href = `${d.g}/`; },
   statesPick,
   biblePick,
   sciPick,
@@ -8866,7 +8873,7 @@ const acts = {
     S.nuggets -= noraHorseCost(); S.noraHorse = Date.now(); beep(FANFARE); confetti(60); save();
     U.noraLine = `My very own horse! Let's ride together, ${KID.name}!`; U.noraHappy = true; render(); lastSaid = ""; speak(U.noraLine);
   },
-  buy(d) { const g = RANCH.find((x) => x.id === d.id); if (RANCH.indexOf(g) < ranchUnlocked().n && S.nuggets >= g.cost && !ownedHere().includes(g.id)) { S.nuggets -= g.cost; ownedHere().push(g.id); if (!playSfx("hammer", .8)) beep(CHIME); save(); const all = RANCH.every((x) => ownedHere().includes(x.id)); U.noraLine = NO_NORA() ? (all ? `You built the whole ranch, ${KID.name}!` : `${ranchName(g)} built! Nice work, ${KID.name}!`) : all ? `You got us everything, ${KID.name}! This is the best ranch in the West!` : g.say; U.noraHappy = true; if (all) confetti(50); render(); lastSaid = ""; speak(U.noraLine); U.noraHappy = false; } },
+  buy(d) { if (buildOff()) return; const g = RANCH.find((x) => x.id === d.id); if (RANCH.indexOf(g) < ranchUnlocked().n && S.nuggets >= g.cost && !ownedHere().includes(g.id)) { S.nuggets -= g.cost; ownedHere().push(g.id); if (!playSfx("hammer", .8)) beep(CHIME); save(); const all = RANCH.every((x) => ownedHere().includes(x.id)); U.noraLine = NO_NORA() ? (all ? `You built the whole ranch, ${KID.name}!` : `${ranchName(g)} built! Nice work, ${KID.name}!`) : all ? `You got us everything, ${KID.name}! This is the best ranch in the West!` : g.say; U.noraHappy = true; if (all) confetti(50); render(); lastSaid = ""; speak(U.noraLine); U.noraHappy = false; } },
   roomOpen(d) { beep(BLIP); openRoom(d.id); },
   pnPractice() { const sg = pnSongs().find((g) => !S.piano?.[g.id]?.learned && g.id !== "school") || PN_SONGS[0]; U.pnSongId = sg.id; S.piano = S.piano || {}; S.piano.cur = sg.id; U.pn = { screen: "menu" }; save(); render(); lastSaid = ""; speak(`Great lesson! Now let's practice ${sg.title}.`); },
   pnHandsToggle() { const on = !(S.pianoHands === 0 || (pnLittle() && S.pianoHands !== 1)); S.pianoHands = on ? 0 : 1; save(); render(); pnFrameStart(); },
@@ -8876,9 +8883,9 @@ const acts = {
   gtToggle() { const day = schoolDay(), c = gtClock(day); if (c.from) { c.used = gtUsed(day); c.from = 0; } else if (gtLeft(day) > 0) { c.from = Date.now(); c.started = c.started || Date.now(); ipadClockTimer(gtLeft(day)); try { navigator.wakeLock?.request("screen").catch(() => {}); } catch (e) {} } beep(CHIME); save(); render(); },
   meTab(d) { U.meTab = d.k; beep(BLIP); render(); },
   lookSet(d) { S.look = { ...(S.look || {}), [d.k]: d.v }; beep(BLIP); save(); render(); },
-  gearBuy(d) { const g = GEAR.find((x) => x.id === d.id); if (!g || gearOwned(g.id) || S.nuggets < g.cost) return; S.nuggets -= g.cost; S.gear = { ...(S.gear || {}), [g.id]: 1 }; S.look = { ...(S.look || {}), weapon: g.id }; if (!playSfx("hammer", .8)) beep(CHIME); confetti(20); save(); render(); lastSaid = ""; speak(`You got the ${g.name.toLowerCase()}!`); },
+  gearBuy(d) { if (buildOff()) return; const g = GEAR.find((x) => x.id === d.id); if (!g || gearOwned(g.id) || S.nuggets < g.cost) return; S.nuggets -= g.cost; S.gear = { ...(S.gear || {}), [g.id]: 1 }; S.look = { ...(S.look || {}), weapon: g.id }; if (!playSfx("hammer", .8)) beep(CHIME); confetti(20); save(); render(); lastSaid = ""; speak(`You got the ${g.name.toLowerCase()}!`); },
   gearWear(d) { S.look = { ...(S.look || {}), weapon: S.look?.weapon === d.id ? "" : d.id }; beep(BLIP); save(); render(); },
-  bizBuy(d) { const b = BIZ.find((x) => x.id === d.id); if (!b || bizLevel(b.id) >= BIZ_MAX) return; const cost = bizNext(b); if (S.nuggets < cost) return; S.nuggets -= cost; S.biz = { ...(S.biz || {}), [b.id]: bizLevel(b.id) + 1 }; beep(CHIME); confetti(30); save(); render(); lastSaid = ""; speak(bizLevel(b.id) > 1 ? `Your ${b.name.toLowerCase()} grew! It pays more now.` : `You own a ${b.name.toLowerCase()}! It pays you every full school day.`); },
+  bizBuy(d) { if (buildOff()) return; const b = BIZ.find((x) => x.id === d.id); if (!b || bizLevel(b.id) >= BIZ_MAX) return; const cost = bizNext(b); if (S.nuggets < cost) return; S.nuggets -= cost; S.biz = { ...(S.biz || {}), [b.id]: bizLevel(b.id) + 1 }; beep(CHIME); confetti(30); save(); render(); lastSaid = ""; speak(bizLevel(b.id) > 1 ? `Your ${b.name.toLowerCase()} grew! It pays more now.` : `You own a ${b.name.toLowerCase()}! It pays you every full school day.`); },
   ranchTap() {
     const svg = document.getElementById("ranchLive"), r = U.ranch; if (!svg || !r || !kickTap || performance.now() - (r.dragEnd || -999) < 250) return;
     const p = svg.createSVGPoint(); p.x = kickTap[0]; p.y = kickTap[1]; const g = p.matrixTransform(document.getElementById("rWorld").getScreenCTM().inverse()); r.lx = 0; r.ly = 0;
@@ -9053,6 +9060,7 @@ setInterval(() => { if (U?.view === "typing" || U?.view === "spelling") spellFoc
 addEventListener("focus", () => setTimeout(spellFocus, 0));
 let lastRenderedView = "";
 function render() {
+  if (buildOff() && BUILD_VIEWS.includes(U.view)) U.view = "school";
   setTimeout(spellFocus, 0);
   // Leaving the reading screen pauses the reading timer, so it can't run while he does something else
   // (Nathan, 2026-11-10: it ran during piano and counted as reading).
