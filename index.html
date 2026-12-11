@@ -4022,7 +4022,7 @@ function schoolView() {
 }
 // The live site is published from GitHub Actions (.github/workflows/publish.yml) on every push to main.
 // iPads can hold an old copy of the game, so a new version loads itself when he isn't mid-problem.
-const GAME_BUILD = "ca39182548f1";
+const GAME_BUILD = "767ac48eaa1d";
 function checkForUpdate(any) {
   if (GAME_BUILD.startsWith("__") || typeof fetch !== "function") return;
   fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
@@ -5141,6 +5141,11 @@ function spellMakeup(d = schoolNow()) { const l = spellList(); if (!l?.testFrom 
 // Friday's spelling test is built up to all week (Nathan, 2026-11-09): a missed word comes back once more the same day,
 // Thursday has a practice test with no grade, and Friday starts with a warm-up on any word that isn't solid yet.
 const spellPracticeDay = (d = schoolNow()) => d.getDay() === 4;
+// Easier first, harder as the week goes (Nathan, 2026-12-11: "the first few days make it a little easier ... then make it
+// harder as we go and then a test on Friday"). Monday every word stays on the screen to copy, Tuesday it shows and then
+// hides, and from Wednesday it's spelled from hearing; a word he still misses stays at its easier step. A word moves up at
+// most one step past the day's (copying Monday can't make it "from memory"), and a step it earned before is never taken away.
+const spellDayCap = (d = schoolNow()) => ({ 1: 0, 2: 1 })[d.getDay()] ?? 3;
 const spellTesting = (sp) => sp?.mode === "bee" || sp?.mode === "pretest";
 const spellShaky = () => spellActive().filter((x) => spellRec(x.w).level < 3);
 function spellGrade(right, total) { const pct = total ? Math.round((right * 100) / total) : 0; return { pct, letter: pct >= 90 ? "A" : pct >= 80 ? "B" : pct >= 70 ? "C" : pct >= 60 ? "D" : "F" }; }
@@ -5171,7 +5176,7 @@ function spellNext() {
     sp.queue = shuffled(spellActive());
   }
   if (spellTesting(sp) && !U.preview) { day.spTest = { mode: sp.mode, right: sp.right.map((x) => x.w), missed: sp.missed.map((x) => x.w) }; save(); }
-  sp.screen = null; sp.item = sp.queue.shift(); sp.level = spellRec(sp.item.w).level; sp.hidden = spellTesting(sp) || sp.level >= 2;
+  sp.screen = null; sp.item = sp.queue.shift(); sp.level = Math.min(spellRec(sp.item.w).level, spellDayCap()); sp.hidden = spellTesting(sp) || sp.level >= 2;
   if (!spellTesting(sp) && sp.level === 1) sp.timer = setTimeout(() => { if (U.sp === sp && U.view === "spelling") { sp.hidden = true; render(); } }, 3500);
   spellSay();
 }
@@ -5212,7 +5217,7 @@ function spellGoal(clean) {
   r.rounds++; r.lastAt = Date.now(); sp.scored = true; sp.locked = true; sp.goals++;
   day.spellToday = [...new Set([...(day.spellToday || []), it.w])]; day.spellWords = day.spellToday.length;
   if (clean) r.cleanRounds++;
-  if (sp.misses <= (r.level >= 2 ? 0 : 1)) r.level = Math.min(3, r.level + 1);
+  if (sp.misses <= (sp.level >= 2 ? 0 : 1)) r.level = Math.max(r.level, Math.min(3, spellDayCap() + 1, sp.level + 1));
   if (!clean && !sp.retried.includes(it.w)) { sp.retried.push(it.w); sp.queue.push(it); }
   const pay = clean ? 4 : 2; earn(pay); coinPop(pay); beep(CHIME);
   sp.clean = clean; lastSaid = ""; try { if (!S.muted && S.voice !== false) playVoice("Nice spelling. Now take your shot.", "david"); } catch (e) {}
