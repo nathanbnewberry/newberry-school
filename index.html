@@ -1927,6 +1927,7 @@ const SCHOOL_DEFAULT = [
   { id: "review", name: "Friday review", icon: "task", kind: "review", on: false, days: [5] },
   { id: "mathcheck", name: "Math", icon: "math", kind: "check", on: false, days: WEEKDAYS, tapLabel: "Do math with Mom or Dad, then tap here" },
   { id: "pianocheck", name: "Piano", icon: "piano", kind: "check", on: false, days: WEEKDAYS, tapLabel: "Practice piano, then tap here" },
+  { id: "readcheck", name: "Reading", icon: "reading", kind: "check", on: false, days: WEEKDAYS, tapLabel: "Read your book, then tap here" },
   { id: "mommath", name: "Math with Mom", icon: "math", kind: "check", on: false, days: WEEKDAYS, tapLabel: "Tap when you finish math with Mom" },
   { id: "castle", name: "The Learning Castle", icon: "castle", kind: "game", game: "castle", on: false, days: WEEKDAYS, minutes: 10 },
   { id: "pirates", name: "Cannon Math Pirates", icon: "pirates", kind: "game", game: "pirates", on: false, days: WEEKDAYS, minutes: 10 },
@@ -2030,6 +2031,13 @@ function schoolPlan() {
   // Elliot's grammar is off for now (Nathan, 2026-12-02). A parent can turn it back on from the Parent page.
   if (KID.id === "elliot" && !S.elliotGrammarOff1) { S.elliotGrammarOff1 = 1; const g = S.schoolPlan.find((x) => x.id === "grammar"); if (g) g.on = false; }
   // Finley practices piano in another app now (Nathan, 2026-12-10): his Piano card is a check-off he taps when done, in Piano Hero's spot.
+  // Reading is a check-off for both boys (Nathan, 2026-12-11: "make reading just a check mark on or off if they've done it"):
+  // the readcheck card takes the reading timer's spot and the timer card turns off; a parent can switch them back on the Parent page.
+  if ((KID.id === "finn" || KID.id === "elliot") && !S.readCheck1) {
+    S.readCheck1 = 1;
+    if (!S.schoolPlan.some((x) => x.id === "readcheck")) { const d = SCHOOL_DEFAULT.find((x) => x.id === "readcheck"); const at = S.schoolPlan.findIndex((x) => x.id === "reading"); S.schoolPlan.splice(at >= 0 ? at + 1 : S.schoolPlan.length, 0, { ...d }); }
+    S.schoolPlan.find((x) => x.id === "readcheck").on = true; const o = S.schoolPlan.find((x) => x.id === "reading"); if (o) o.on = false;
+  }
   if (KID.id === "finn" && !S.finnPianoCheck1) {
     S.finnPianoCheck1 = 1;
     if (!S.schoolPlan.some((x) => x.id === "pianocheck")) { const d = SCHOOL_DEFAULT.find((x) => x.id === "pianocheck"); const at = S.schoolPlan.findIndex((x) => x.id === "piano"); S.schoolPlan.splice(at >= 0 ? at + 1 : S.schoolPlan.length, 0, { ...d }); }
@@ -4014,7 +4022,7 @@ function schoolView() {
 }
 // The live site is published from GitHub Actions (.github/workflows/publish.yml) on every push to main.
 // iPads can hold an old copy of the game, so a new version loads itself when he isn't mid-problem.
-const GAME_BUILD = "c727c76be1df";
+const GAME_BUILD = "ca39182548f1";
 function checkForUpdate(any) {
   if (GAME_BUILD.startsWith("__") || typeof fetch !== "function") return;
   fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
