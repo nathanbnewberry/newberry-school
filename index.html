@@ -448,6 +448,7 @@ body.talking .mopen{opacity:1;animation:mtalk .28s ease-in-out infinite alternat
 .spwrap{position:relative;min-height:0}.split.hasScratch .spwrap,.scratch.big .spwrap{height:100%}.sphint{position:absolute;inset:0;margin:0;display:grid;place-items:center;text-align:center;padding:20px;color:#a39b89;font-size:1.05rem;font-weight:600;pointer-events:none}.sphint[hidden]{display:none}
 .problempage{display:flex;flex-direction:column;gap:10px}
 .pghead{display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:3px solid #1c5a8f;padding-bottom:8px}.pgtitle{display:grid;line-height:1.25}.pgtitle b{font-size:1.2rem;font-weight:800;color:#1c5a8f}.pgtitle span{font-size:.85rem;color:#6f685d}
+.campcard{display:grid;gap:14px;justify-items:center;text-align:center}.campstages{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}.campstage{display:grid;gap:4px;padding:12px 8px;border-radius:14px;background:#f3ead6;color:#6b5f4f;border:3px solid transparent}.campstage b{font-size:1.1rem}.campstage.on{background:#fff6d8;border-color:#ffc42e;color:#2c1a0e}.campstage.done{background:#dff3e4;color:#1f6b3a}.campdots{display:inline-flex;gap:5px;vertical-align:middle}.campdots i{width:16px;height:16px;border-radius:50%;background:#ddd5c2;border:2px solid #b9a58a}.campdots i.on{background:#ffc42e;border-color:#c8901a}.campwon{font-family:var(--display,Rye,Georgia,serif);font-size:1.8rem;color:#c8901a;display:grid;gap:8px}.campwon small{font-family:var(--body);font-size:1rem;color:#47413a}.campgo{font-size:1.3rem;min-height:64px}
 .pgprog{display:grid;gap:4px;margin-left:auto;justify-items:end;font-size:.85rem;font-weight:700;color:#47413a}.pgdots{display:flex;gap:4px}.pgdots i{width:18px;height:8px;border-radius:4px;background:#ddd5c2}.pgdots i.on{background:#1f9a4f}.pgexplain{min-height:46px;padding:6px 16px;font-family:var(--body);font-size:.95rem;width:auto}
 .problempage .pgrid{gap:10px;flex:1;min-height:0}
 .problempage .pcell{position:relative;background:#fff;border:2px solid #e2d9c3;border-radius:12px;padding:12px 14px;box-shadow:0 2px 0 #e2d9c3;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;min-height:0}
@@ -838,6 +839,19 @@ body[data-view="school"] .sdmaphead b{font-family:Rye,Georgia,serif;font-weight:
   .sciscene{height:min(30vh,340px)}
 }
 @media (orientation:portrait) and (max-height:1100px){body[data-view="ride"] #world{display:none}}
+/* Upright and sideways (2026-12-11): upright screens use the iPad's whole width (they were held to 720 px in the middle),
+   and full-screen views drop the tall bottom margin that made the page scroll a little and cut off Space Typing's space
+   bar and School Day's map. */
+@media (orientation:portrait){
+  #shell{max-width:1000px}
+  body[data-view="school"],body[data-view="town"],body[data-view="ride"]{padding-bottom:12px}
+  body[data-view="typing"]{padding-block:6px}
+}
+@media (orientation:portrait) and (max-height:1100px){body[data-view="ride"] .pad button{min-height:42px}body[data-view="ride"] .bookpage{gap:7px}body[data-view="ride"] .pad{gap:6px}}
+/* Piano Hero's "let it hear the piano" help takes its own row instead of running off the right edge. */
+.pnbar2 .pnhelp,.pnbar2 .pnhelp *{white-space:normal}
+@media (orientation:portrait){.pnbar2:has(.pnhelp){flex-wrap:wrap!important}.pnbar2 .pnhelp{flex:0 0 100%;order:9}}
+@media (orientation:landscape){.pnbar2 .pnhelp{position:fixed;top:64px;left:12px;right:12px;z-index:30;max-height:calc(100dvh - 80px);overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.5)}}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -851,7 +865,7 @@ body[data-view="school"] .sdmaphead b{font-family:Rye,Georgia,serif;font-weight:
   <div id="app"></div>
 </div>
 <div class="fx" id="fx"></div>
-<script src="lessons.js?v=178e2bef8a"></script>
+<script src="lessons.js?v=b3e850f38b"></script>
 <script>
 const ALL_LESSONS = window.LESSONS || [];
 // One map for math and grammar (Nathan, 2026-11-09): each dated grammar day happens in that school day's math town,
@@ -862,7 +876,7 @@ ALL_LESSONS.filter((g) => g.subject === "grammar" && g.startsOn && !g.place).for
   const host = math.find((l) => l.startsOn === g.startsOn) || (firstDated && g.startsOn < firstDated ? math.find((l) => l.current && !l.startsOn && !l.onlyOn) : null);
   if (host) { g.place = host.place; g.hostTown = host.town; g.hostId = host.id; }
 });
-const lessonsIn = (subject) => ALL_LESSONS.filter((l) => (l.subject || "math") === subject && (l.kid || "elliot") === KID.id);
+const lessonsIn = (subject) => ALL_LESSONS.filter((l) => (l.subject || "math") === subject && (l.kid || "elliot") === KID.id && !l.camp);
 let SUBJECT = "math", LESSONS = [];
 function setSubject(subject) { if (subject !== SUBJECT) { SUBJECT = subject; LESSONS = lessonsIn(subject); } }
 function withSubject(subject, fn) { const was = SUBJECT; setSubject(subject); try { return fn(); } finally { setSubject(was); } }
@@ -1679,6 +1693,8 @@ function currentIdx() {
 }
 function buildItems(l, r) {
   if (r.kind === "facts") return [{ type: "stampede" }];
+  // Skill Builder: Silver's worked example first, until he has watched it once.
+  if (r.kind === "camp") return [...(r.demos || []).filter((d) => !LP(l.id).demoSeen?.[d.title]).map((d) => ({ type: "demo", demo: d })), { type: "page" }];
   const lp = LP(l.id), doneKeys = !rideDone(l, r) ? lp.itemsSeen?.[r.id] || [] : [];
   const left = (items, key) => { const f = items.filter((x) => !doneKeys.includes(x[key])); return f.length ? f : items; };
   if (r.kind === "warmup") return left(l.warmup.map((w, i) => ({ type: "fact", w, i })), "i");
@@ -1694,7 +1710,8 @@ function pageGap(l, r) {
 }
 function startRide(l, r) {
   const today = schoolDay(), isGrammar = l.subject === "grammar", todays = isGrammar ? today.grammarLesson : today.mathLesson;
-  if (!todays || todays === l.id) stampKind(isGrammar ? "grammar" : "math", today);
+  if (l.camp) stampKind("camp", today);
+  else if (!todays || todays === l.id) stampKind(isGrammar ? "grammar" : "math", today);
   U.rv = null; U.lesson = l.id; U.ride = r.id; U.items = buildItems(l, r); U.i = 0; U.qid = null; U.solvedRun = 0; U.drawT = 0;
   W.theme = r.theme || "west"; W.gap = pageGap(l, r); W.targetGap = W.gap; resetItem(); U.view = "ride"; render(); window.scrollTo(0, 0);
 }
@@ -1709,6 +1726,7 @@ function nextItem() {
 function backToPage() {
   const l = curLesson(), r = rideOf(l, U.ride), lp = LP(l.id);
   closeTimer(); U.qid = null; resetItem(); W.targetGap = pageGap(l, r);
+  if (r.kind === "camp") { render(); window.scrollTo(0, 0); return; }
   if (!lp.rides[r.id] && r.problems.every((id) => PP(lp, id).done)) return endRide();
   render(); window.scrollTo(0, 0);
 }
@@ -1854,7 +1872,7 @@ function visual(v) {
 }
 
 /* ---------- screens ---------- */
-const hudRide = (extra = "") => `<div class="hud"><span class="row-btns"><button class="btn dark small mapbtn" data-act="leaveRide">Map</button><button class="btn dark small" data-act="goBack">&#9664; Back</button></span>${extra}
+const hudRide = (extra = "") => `<div class="hud"><span class="row-btns">${curLesson()?.camp ? "" : `<button class="btn dark small mapbtn" data-act="leaveRide">Map</button>`}<button class="btn dark small" data-act="goBack">&#9664; Back</button></span>${extra}
   ${U.combo > 1 ? `<span class="combo pop">${U.combo}x combo</span>` : ""}<span class="chip nug"><i></i>$${S.nuggets}</span></div>`;
 const MASCOT = `<svg class="mascot" viewBox="0 0 110 130" data-act="biscuitTap" role="button" aria-label="Silver"><g class="mbody">
   <path class="mtail" d="M20 76c-13 2-17 16-13 32 6-5 11-13 15-24z" fill="#aab4c1"/>
@@ -1912,6 +1930,7 @@ const KID_PLANS = {
 };
 const SCHOOL_DEFAULT = [
   { id: "math", name: "Math lesson", icon: "math", kind: "math", on: true, days: WEEKDAYS },
+  { id: "skillcamp", name: "Skill Builder", icon: "math", kind: "camp", on: false, days: WEEKDAYS },
   { id: "reading", name: "Reading", icon: "reading", kind: "reading", on: true, days: WEEKDAYS, minutes: 30 },
   { id: "capitals", name: "States and capitals", icon: "capitals", kind: "capitals", on: true, days: WEEKDAYS, goal: 5 },
   { id: "piano", name: "Piano practice", icon: "piano", kind: "check", on: false, days: WEEKDAYS, minutes: 15 },
@@ -2037,6 +2056,14 @@ function schoolPlan() {
     S.readCheck1 = 1;
     if (!S.schoolPlan.some((x) => x.id === "readcheck")) { const d = SCHOOL_DEFAULT.find((x) => x.id === "readcheck"); const at = S.schoolPlan.findIndex((x) => x.id === "reading"); S.schoolPlan.splice(at >= 0 ? at + 1 : S.schoolPlan.length, 0, { ...d }); }
     S.schoolPlan.find((x) => x.id === "readcheck").on = true; const o = S.schoolPlan.find((x) => x.id === "reading"); if (o) o.on = false;
+  }
+  // Skill Builder (Nathan, 2026-12-11: "program the capability of a tutor to walk him through this"): Elliot's day gets a
+  // Skill Builder card right before the math lesson, set once so a parent's later changes stick.
+  if (KID.id === "elliot" && !S.campSet1) {
+    S.campSet1 = 1;
+    const c = S.schoolPlan.find((x) => x.id === "skillcamp") || { ...SCHOOL_DEFAULT.find((x) => x.id === "skillcamp") };
+    S.schoolPlan = S.schoolPlan.filter((x) => x !== c); const at = S.schoolPlan.findIndex((x) => x.id === "math");
+    S.schoolPlan.splice(at >= 0 ? at : S.schoolPlan.length, 0, c); c.on = true;
   }
   if (KID.id === "finn" && !S.finnPianoCheck1) {
     S.finnPianoCheck1 = 1;
@@ -3759,6 +3786,12 @@ const readingNeed = () => (schoolPlan().find((x) => x.kind === "reading")?.minut
 const readingSecs = (day = schoolDay()) => Math.min(readingNeed(), Math.max(0, (day.readSecs || 0) - timerBase("reading", day)) + (day.readFrom ? (Date.now() - day.readFrom) / 1000 : 0));
 const mmss = (secs) => { const t = Math.max(0, Math.ceil(secs)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
 function itemStatus(x, day = schoolDay()) {
+  if (x.kind === "camp") {
+    const key = Object.keys(S.days || {}).find((k) => S.days[k] === day) || dateKey(), l = campNow(), n = Math.min(CAMP_DAY, campDayN(key)), done = campDayDone(key);
+    if (!campList().length) return { done: true, label: "", pct: 1 };
+    const earned = campList().filter((c) => LP(c.id).campOn === key);
+    return { done, label: earned.length ? `Earned: ${earned.map((c) => c.camp.skill).join(", ")}!` : !l ? "Every skill earned!" : done ? `${l.camp.skill}: done for today` : `${l.camp.skill}: ${n} of ${CAMP_DAY} today`, pct: done ? 1 : n / CAMP_DAY };
+  }
   if (x.kind === "grammar") {
     const l = withSubject("grammar", () => { day.grammarLesson = day.grammarLesson || LESSONS[currentIdx()]?.id; return ALL_LESSONS.find((y) => y.id === day.grammarLesson) || LESSONS[currentIdx()]; });
     if (!l) return { done: !!day.done[x.id], label: "Waiting for a lesson", pct: 0 };
@@ -3973,6 +4006,7 @@ function schoolOtherDay(off) {
   const name = date.toLocaleDateString(undefined, { weekday: "long" });
   const card = (x) => { const st = past && rec ? itemStatus(x, rec) : null; return `<button class="daycard ${st?.done ? "done" : ""}" data-act="dayGo" data-id="${esc(x.id)}" data-date="${key}"><svg class="dayicon" viewBox="0 0 24 24" aria-hidden="true">${SCHOOL_ICONS[x.icon] || SCHOOL_ICONS.task}</svg><span class="daytext"><b>${esc(x.name)}</b><small>${esc(st ? st.label : past ? "Not done" : plannedLabel(x, date))}</small></span><span class="daycheck">${st?.done ? "&#10003;" : ""}</span></button>`; };
   const line = !items.length ? `No school on the plan for ${name}.` : past ? `Here's how ${name} went. Tap one to catch up.` : `Here's the plan for ${name}. Want to get ahead? Tap one to start.`;
+  sdCardN = items.length; sdExtra = 76;
   const ml = items.some((x) => x.kind === "math") ? (rec?.mathLesson && ALL_LESSONS.find((l) => l.id === rec.mathLesson)) || plannedLesson("math", date) : null;
   if (ml) U.lesson = ml.id;
   const map = ml ? `<div class="sdmap">${townMapSvg(ml, sdMapH())}<button class="sdopen" data-act="town" data-id="${esc(ml.id)}">Open ${esc(ml.town)} &#9654;</button></div>` : items.length && items.some((x) => x.kind === "math") ? `<div class="sdnomap"><b>${esc(name)}'s adventure</b><span>Coming soon! This day's lesson isn't loaded yet.</span></div>` : "";
@@ -3988,7 +4022,11 @@ function morningView(day) {
   speak(all ? "Great job! Let's start school." : `Good morning, ${KID.name}! Before school, check these off.`);
   return `<div class="morning"><h1>Good morning, ${esc(KID.name)}!</h1><p>Before school, check these off.</p><div class="mlist">${MORNING.map(([k, t, ic]) => `<button class="mitem ${m[k] ? "on" : ""}" data-act="morningTick" data-k="${k}"><span class="mic">${ic}</span><b>${esc(t)}</b><span class="mbox">${m[k] ? "&#10003;" : ""}</span></button>`).join("")}</div><button class="btn go wide mgo" data-act="morningGo" ${all ? "" : "disabled"}>${all ? "Start school &#9654;" : "Check all three to start"}</button></div>`;
 }
-const sdMapH = () => { const w = innerWidth, h = innerHeight; if (h >= w) return 900; const mw = Math.max(320, w - 24 - Math.min(360, w * .3)), mh = Math.max(300, h - 92); return Math.round(Math.min(1150, Math.max(640, (1180 * mh) / mw))); };
+// iPad held upright (2026-12-11): the map fills the space left under the cards, two cards to a row, so nothing runs
+// off the bottom. sdCardN and sdExtra are set by School Day before it draws the map, so render() gets the same height.
+let sdCardN = 8, sdExtra = 0;
+const portraitW = () => Math.min(innerWidth - 24, document.getElementById("app")?.clientWidth || 9999);
+const sdMapH = () => { const w = innerWidth, h = innerHeight; if (h >= w) { const top = 72 + sdExtra + Math.ceil(sdCardN / 2) * 98, mh = h - 12 - top; return Math.round(Math.min(1150, Math.max(560, (1180 * mh) / portraitW()))); } const mw = Math.max(320, w - 24 - Math.min(360, w * .3)), mh = Math.max(300, h - 92); return Math.round(Math.min(1150, Math.max(640, (1180 * mh) / mw))); };
 function schoolView() {
   setSubject("math"); U.justDone = "";
   if (U.dayOff) return schoolOtherDay(U.dayOff);
@@ -4003,6 +4041,7 @@ function schoolView() {
   // with it, a Work ahead button opens the next lesson (Nathan, 2026-11-09: Austin showed while Santa Fe was today's).
   // No math on today's plan (Finley, Myla), no math map: the cards stand alone (Nathan, 2026-11-10).
   const mathOn = items.some((x) => x.kind === "math");
+  sdCardN = items.length; sdExtra = 0;
   const ahead = mathOn ? LESSONS[currentIdx()] : null, tl = mathOn ? (day.mathLesson && LESSONS.find((l) => l.id === day.mathLesson)) || ahead : null;
   if (tl) U.lesson = tl.id;
   // No math on the plan (Finley): his map is a trail of today's subjects instead, each stop opening that subject
@@ -4022,7 +4061,7 @@ function schoolView() {
 }
 // The live site is published from GitHub Actions (.github/workflows/publish.yml) on every push to main.
 // iPads can hold an old copy of the game, so a new version loads itself when he isn't mid-problem.
-const GAME_BUILD = "767ac48eaa1d";
+const GAME_BUILD = "f7673fb71380";
 function checkForUpdate(any) {
   if (GAME_BUILD.startsWith("__") || typeof fetch !== "function") return;
   fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
@@ -5668,11 +5707,16 @@ function homeView() {
 }
 const ranchStop = (x, y, w) => { const h = w * .6; return `<g class="stop" data-act="view" data-v="store" role="button" tabindex="0" aria-label="The family ranch. Tap to build."><rect x="${x - 4}" y="${y - 4}" width="${w + 8}" height="${h + 8}" rx="8" fill="#3a2412"/>${ranchSvg(`x="${x}" y="${y}" width="${w}" height="${h}"`)}<g transform="translate(${x + w / 2} ${y + h + 6})"><rect x="-68" y="-13" width="136" height="26" rx="6" fill="#7b2d1c" stroke="#3a2412" stroke-width="2"/><text y="6" text-anchor="middle" font-family="Rye,Georgia,serif" font-size="14" fill="#ffe7a8">Family Ranch</text></g></g>`; };
 const navRight = () => `<span class="navright"><span class="chip nug"><i></i>$${S.nuggets}</span>${U.view === "school" ? "" : `<button class="btn go small" data-act="view" data-v="school">&#9664; Back</button>`}<button class="btn dark small" data-act="view" data-v="arcade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V8h18v13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 8l3-5h14l3 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6 12h5v7l-5-1.500zM18 12h-5v7l5-1.500z" fill="currentColor"/></svg>Games</button>${LESSONS.length && !buildOff() ? `<button class="btn dark small" data-act="view" data-v="store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M5 10v11h14V10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 21v-6h4v6" fill="currentColor"/></svg>Store</button>` : ""}${buildOff() ? "" : `<button class="btn dark small" data-act="view" data-v="empire">&#127960;&#65039; Town</button>`}<button class="mebtn" data-act="whoMenu" aria-label="${esc(KID.name)}: switch player or open my cowboy"><svg viewBox="-32 -56 64 74" aria-hidden="true">${riderToken(false).replace('id="token"', "")}</svg><b>${esc(KID.name)}</b></button>${U.whoMenu ? `<div class="whomenu">${familyKids().map((k, i) => `<button class="${k.id === KID.id ? "on" : ""}" ${k.id === KID.id ? "disabled" : `data-act="kidUse" data-id="${esc(k.id)}"`}><i style="background:${KID_COLORS[i % KID_COLORS.length]}">${esc(k.name[0])}</i>${esc(k.name)}${k.id === KID.id ? " &#10003;" : ""}</button>`).join("")}<hr><button data-act="view" data-v="me">&#129312; My Cowboy</button><button data-act="view" data-v="parent">&#128106; Parents</button></div>` : ""}</span>`;
+// Upright, the town map grows taller to fill the screen (open country above and below the trail), so it isn't a thin
+// strip at the top (2026-12-11). Sideways it stays the usual 640.
+const townH = () => { const w = innerWidth, h = innerHeight; if (h < w) return 640; return Math.round(Math.min(1150, Math.max(640, (1180 * (h - 240)) / portraitW()))); };
+// The token's key and stop spots for the map on screen, so trotting matches the drawn stops.
+const townTok = (l) => { if (U.view === "school") { const H = sdMapH(); return [`town:${l.id}:tall${H}`, townPtsAt(l, H)]; } const H = townH(); return [H > 640 ? `town:${l.id}:tall${H}` : `town:${l.id}`, townPtsAt(l, H)]; };
 function townView() {
   const l = curLesson(), lp = LP(l.id), learned = !!lp.rides.learn, at = LESSONS.indexOf(l), prev = LESSONS[at - 1], nxt = LESSONS[at + 1];
   return `<div class="hud"><button class="btn mapbig" data-act="view" data-v="school">&#9664; Back</button><span class="chip nug"><i></i>$${S.nuggets}</span></div>
   ${(() => { const nx = nextRide(l), must = l.rides.filter((r) => !optionalRide(r)), n = must.filter((r) => rideDone(l, r)).length; return bubble(lessonFinished(l) ? "Town's clean. Every section is finished. Nice work, boss." : (() => { const near = must.find((r) => r.problems && !rideDone(l, r) && r.problems.filter((id) => !PP(lp, id).done).length === 1); return near ? `${near.name} has just 1 problem left! You're almost done with it.` : `${n} of ${must.length} sections finished. Next up: ${nx?.name || "pick any stop"}.`; })()); })()}
-  ${(l.subject || "math") === "grammar" ? schoolRoom(l) : townMapSvg(l)}
+  ${(l.subject || "math") === "grammar" ? schoolRoom(l) : townMapSvg(l, townH())}
   ${l.problems.some((q) => PP(lp, q.id).done) ? `<button class="btn dark wide" data-act="lessonReview" data-id="${esc(l.id)}">See all the work and the ranch</button>` : ""}
   ${lessonFinished(l) ? `<div class="console"><p class="tag">True story: ${esc(l.story.title)}</p><p>${esc(l.story.text)}</p></div>` : ""}`;
 }
@@ -5949,8 +5993,51 @@ function problemHead(q, inBig) {
   const label = q.refs ? `<i>(${esc(q.refs)})</i>` : "";
   return `<div class="bh"><span>Problem ${esc(q.id)} ${label}</span>${focusDots(q)}</div>${q.book ? `<div class="pmathbig">${bookMath(q.book, inBig, true)}</div>` : `<p class="prompt ${q.prompt.length <= 34 && !q.picture && !q.choices && !q.tap ? "bigq" : ""}" data-say="${esc(q.prompt)}">${wordsHtml(q.prompt)}</p>`}${q.note ? `<p class="pnote">${esc(q.note)}</p>` : q.extra?.includes("R") ? `<p class="pnote">R stands for remainder, the coins left over after sharing equally. Stuck? Tap Explain.</p>` : ""}`;
 }
+/* ---------- Skill Builder (Nathan, 2026-12-11) ----------
+   "He has a hard time working with us, so program the capability of a tutor to walk him through this so that we don't
+   have to." Each foundation skill he has never done on his own (docs/math-tutor-design.md) is a small lesson made with
+   fresh numbers (tools/skill-camp.mjs). Watch: Silver works one example. Together: two problems walked step by step.
+   On your own: new problems until 3 in a row are right on the first try with no Hint, which earns the skill. A day is
+   CAMP_DAY problems or an earned skill, so it never swallows the morning, and the next day picks up where he stopped.
+   Each try is logged as "day|time|clean|problem" in lp.campHist, a list the save merge joins from every device. */
+const CAMP_DAY = 8, CAMP_RUN = 3;
+const campList = () => ALL_LESSONS.filter((l) => l.camp && (l.kid || "elliot") === KID.id).sort((a, b) => a.camp.order - b.camp.order);
+const campEarned = (l) => !!LP(l.id).rides.camp;
+const campNow = () => campList().find((l) => !campEarned(l)) || null;
+const campHist = (l) => { const lp = LP(l.id); lp.campHist = lp.campHist || []; return lp.campHist.map((e) => { const [day, t, c, id] = e.split("|"); return { day, t: +t, clean: c === "1", id }; }).sort((a, b) => a.t - b.t); };
+function campRun(l) { const h = campHist(l).filter((e) => l.camp.own.includes(e.id)); let n = 0; for (let i = h.length - 1; i >= 0 && h[i].clean; i--) n++; return n; }
+const campDayN = (key = dateKey()) => campList().reduce((n, l) => n + campHist(l).filter((e) => e.day === key).length, 0);
+const campDayDone = (key = dateKey()) => !campNow() || campList().some((l) => LP(l.id).campOn === key) || campDayN(key) >= CAMP_DAY;
+function campNextId(l) {
+  const lp = LP(l.id), open = (id) => !PP(lp, id).done;
+  const t = l.camp.together.find(open); if (t) return t;
+  const o = l.camp.own.find(open); if (o) return o;
+  // Every problem used and not yet 3 in a row: the oldest one comes back as new.
+  const old = l.camp.own.map((id) => [id, PP(lp, id).doneAt || 0]).sort((a, b) => a[1] - b[1])[0][0];
+  lp.problems[old] = {}; return old;
+}
+function campLog(l, id, clean) {
+  const lp = LP(l.id); lp.campHist = lp.campHist || [];
+  lp.campHist.push(`${dateKey()}|${Date.now()}|${clean ? 1 : 0}|${id}`);
+  if (!campEarned(l) && l.camp.own.includes(id) && campRun(l) >= CAMP_RUN) {
+    lp.rides.camp = true; lp.campOn = dateKey(); U.campWin = l.id; earn(100);
+    setTimeout(() => { confetti(160); beep(FANFARE); playSfx("cheer", .5); }, 300);
+  }
+}
+function campPage(l, r) {
+  const lp = LP(l.id), run = campRun(l), tog = l.camp.together.filter((id) => PP(lp, id).done).length, n = Math.min(CAMP_DAY, campDayN()), won = campEarned(l), dayDone = campDayDone() && !U.campMore, nx = campNow();
+  const watched = (r.demos || []).every((d) => lp.demoSeen?.[d.title]);
+  const stage = (on, done, title, sub) => `<div class="campstage ${done ? "done" : on ? "on" : ""}"><b>${done ? "&#10003;" : on ? "&#9654;" : "&#9675;"} ${title}</b><span>${sub}</span></div>`;
+  const dots = Array.from({ length: CAMP_RUN }, (_, i) => `<i class="${i < run ? "on" : ""}"></i>`).join("");
+  const line = won ? (U.campWin === l.id ? `You earned it! ${l.camp.skill} is yours now. You did ${CAMP_RUN} in a row all by yourself.` : `${l.camp.skill} is earned.`) : dayDone ? `That's today's Skill Builder. Great work! Tomorrow we keep going.` : tog < l.camp.together.length ? "We'll do this one together. I'll ask, you type each step." : run ? `${run} in a row on your own! ${CAMP_RUN - run} more earns it.` : `Now you do it on your own. Get ${CAMP_RUN} in a row right on the first try, with no Hint, to earn it.`;
+  const go = won || dayDone ? `<button class="btn go wide" data-act="view" data-v="school">&#9664; Back to School Day</button>${won && nx && !dayDone ? `<button class="btn dark wide" data-act="campStart">Next skill: ${esc(nx.camp.skill)} &#9654;</button>` : ""}${!won ? `<button class="link dk" data-act="campMore">Keep going anyway</button>` : ""}` : `<button class="btn go wide campgo" data-act="campNext">${tog < l.camp.together.length ? "Do one together &#9654;" : "Next problem &#9654;"}</button>`;
+  return hudRide(`<span class="chip">Skill Builder</span>`) + bubble(line) + `<div class="bookpage campcard"><div class="bh"><span>Skill ${l.camp.order} of ${campList().length}: ${esc(l.camp.skill)}</span></div>
+    ${won ? `<div class="campwon">&#11088; Skill earned &#11088;<small>${esc(l.camp.why)}</small></div>` : `<div class="campstages">${stage(!watched, watched, "Watch", "Silver works one")}${stage(watched && tog < l.camp.together.length, tog >= l.camp.together.length, "Together", `${tog} of ${l.camp.together.length}`)}${stage(tog >= l.camp.together.length, false, "On your own", `<span class="campdots">${dots}</span> ${CAMP_RUN} in a row`)}</div>`}
+    <p class="tag dk">Today: ${n} of ${CAMP_DAY} problems${campList().filter(campEarned).length ? ` &middot; ${campList().filter(campEarned).length} of ${campList().length} skills earned` : ""}</p>${go}${!won && watched ? `<button class="link dk" data-act="campWatch">Watch the example again</button>` : ""}</div>`;
+}
 function nextProblemId() {
   const l = curLesson(), r = rideOf(l, U.ride), lp = LP(l.id), at = r.problems.indexOf(U.qid);
+  if (l.camp) return campEarned(l) || (campDayDone() && !U.campMore) ? null : campNextId(l);
   return [...r.problems.slice(at + 1), ...r.problems.slice(0, at)].find((id) => !PP(lp, id).done) || null;
 }
 // After a division problem, shows him how to check it by multiplying back.
@@ -6178,13 +6265,13 @@ function solveView(l, q) {
   const p = PP(LP(l.id), q.id), c = q.coach;
   if (U.mode === "solved") {
     return bubble(U.solvedNote || pick(["Boom. Nailed it.", "That's it!", "Yee-haw!", "Even I'm impressed, and I eat grass."])) +
-      `<div class="bookpage pop solvedpage"><div class="rightbanner">&#10003; Correct</div>${problemHead(q, p.ans || "")}${!q.book && p.ans ? `<div class="answer">${esc(p.ans)}${q.unit ? `&nbsp;<small>${esc(q.unit)}</small>` : ""}</div>` : ""}<p class="tag dk">${U.earned ? `+$${U.earned}` : ""}</p></div>${(() => { const r = rideOf(l, U.ride); return r?.problems?.includes(q.id) ? `<div class="trailcard">${progressTrail(r, LP(l.id))}</div>` : ""; })()}<button class="btn go wide nextbtn" data-act="nextProblem">${nextProblemId() ? "NEXT PROBLEM" : LP(l.id).rides[U.ride] ? "BACK TO THE PROBLEMS" : "FINISH THIS SECTION"}</button>${q.coach ? `<button class="btn go" data-act="explainAgain">Explain it, step by step</button>` : ""}<button class="btn dark wide" data-act="redoq">Practice it again</button><button class="link dk" data-act="closeq">See all the problems</button>`;
+      `<div class="bookpage pop solvedpage"><div class="rightbanner">&#10003; Correct</div>${problemHead(q, p.ans || "")}${!q.book && p.ans ? `<div class="answer">${esc(p.ans)}${q.unit ? `&nbsp;<small>${esc(q.unit)}</small>` : ""}</div>` : ""}<p class="tag dk">${U.earned ? `+$${U.earned}` : ""}</p></div>${(() => { const r = rideOf(l, U.ride); return r?.problems?.includes(q.id) && r.kind !== "camp" ? `<div class="trailcard">${progressTrail(r, LP(l.id))}</div>` : ""; })()}<button class="btn go wide nextbtn" data-act="nextProblem">${nextProblemId() ? "NEXT PROBLEM" : l.camp ? "CONTINUE" : LP(l.id).rides[U.ride] ? "BACK TO THE PROBLEMS" : "FINISH THIS SECTION"}</button>${q.coach ? `<button class="btn go" data-act="explainAgain">Explain it, step by step</button>` : ""}<button class="btn dark wide" data-act="redoq">Practice it again</button><button class="link dk" data-act="closeq">See all the problems</button>`;
   }
   if (U.mode === "worked") {
     const log = U.stepLog || [];
     const recap = c.steps.map((st, i) => `<li>${st.say ? `<span>${esc(st.say)}</span>` : ""}<b>${esc(st.ask || st.label || "")}${log[i] ? ` <em>${esc(log[i])}</em>` : ""}</b></li>`).join("");
     return hudRide(`<span class="chip">Worked out</span>`) + bubble("You did every step with me. Listen, and I'll show you how it worked.", "", true) +
-      `<div class="bookpage workedpage"><div class="workedgrid"><div class="workedside"><div class="rightbanner">&#10003; Answer: ${esc(p.ans)}${q.unit ? ` ${esc(q.unit)}` : ""}</div>${c.boards?.length ? `<div class="bh"><span>Problem ${esc(q.id)}</span></div>${q.book ? "" : `<p class="prompt">${esc(q.prompt)}</p>`}${boardHtml(c, c.steps.length - 1, true)}` : problemHead(q, q.book ? p.ans : null)}<button class="btn go wide workednext" id="workedNextBtn" data-act="workedNext" ${workedOpen() ? "" : "disabled"}>${workedOpen() ? (nextProblemId() ? "NEXT PROBLEM" : "FINISH THIS SECTION") : "Listen first..."}</button></div><div class="workedside">${WHY[q.skill] ? `<p class="remember whybox"><b>Why it worked</b> ${esc(WHY[q.skill])}</p>` : ""}${divisionCheck(q, p.ans)}<div class="bh"><span>How you worked it out</span></div><ol class="recap">${recap}</ol></div></div></div>`;
+      `<div class="bookpage workedpage"><div class="workedgrid"><div class="workedside"><div class="rightbanner">&#10003; Answer: ${esc(p.ans)}${q.unit ? ` ${esc(q.unit)}` : ""}</div>${c.boards?.length ? `<div class="bh"><span>Problem ${esc(q.id)}</span></div>${q.book ? "" : `<p class="prompt">${esc(q.prompt)}</p>`}${boardHtml(c, c.steps.length - 1, true)}` : problemHead(q, q.book ? p.ans : null)}<button class="btn go wide workednext" id="workedNextBtn" data-act="workedNext" ${workedOpen() ? "" : "disabled"}>${workedOpen() ? (nextProblemId() ? "NEXT PROBLEM" : curLesson()?.camp ? "CONTINUE" : "FINISH THIS SECTION") : "Listen first..."}</button></div><div class="workedside">${WHY[q.skill] ? `<p class="remember whybox"><b>Why it worked</b> ${esc(WHY[q.skill])}</p>` : ""}${divisionCheck(q, p.ans)}<div class="bh"><span>How you worked it out</span></div><ol class="recap">${recap}</ol></div></div></div>`;
   }
   if (U.mode === "proof") {
     const pr = q.proof;
@@ -6231,12 +6318,12 @@ function rideView() {
   if (U.qid) {
     const q = qOf(l, U.qid), html = solveView(l, q);
     if (U.mode === "solved") return html;
-    const bar = r.problems?.includes(q.id) ? `<div class="askbar trailbar">${progressTrail(r, LP(l.id))}</div>` : "";
+    const bar = r.problems?.includes(q.id) && r.kind !== "camp" ? `<div class="askbar trailbar">${progressTrail(r, LP(l.id))}</div>` : "";
     if (U.mode === "worked" || q.match) return bar + html;
     const end = html.lastIndexOf("</div>");
     return bar + html.slice(0, end) + helpRow(q) + html.slice(end);
   }
-  if (it.type === "page") return pageView(l, r);
+  if (it.type === "page") return r.kind === "camp" ? campPage(l, r) : pageView(l, r);
   const pips = `<span class="pips">${U.items.length <= 20 ? U.items.map((_, i) => `<b class="${i < U.i ? "on" : i === U.i ? "now" : ""}"></b>`).join("") : ""}</span>`;
   if (it.type === "paperFirst") return hudRide(pips) + bubble(it.text) + `<button class="btn go wide" data-act="next">Done, let's draw</button>`;
   if (it.type === "fact") {
@@ -8019,6 +8106,7 @@ function finishProblem(clean, proved) {
     U.earned = clean ? 40 + Math.min(U.combo, 10) : proved ? 25 : 15; // on his own pays more (2026-12-03)
     if (p.wrong.length && !p.coached) comeback();
     earn(U.earned); if (clean || proved) U.solvedRun++;
+    if (curLesson()?.camp) campLog(curLesson(), q.id, clean && !p.hints);
   } else U.earned = 0;
   U.mode = "solved"; U.msg = null; U.draft = ""; correctFx(pick(["BOOM!", "BULLSEYE!", "YEEHAW!", "TOO EASY!"]));
   if (clean || proved || !p.coached) celebrate(U.earned, true); else if (U.earned) celebrate(U.earned, false); W.targetGap = pageGap(curLesson(), rideOf(curLesson(), U.ride)); save(); render();
@@ -8473,11 +8561,11 @@ const acts = {
   ride(d) {
     const l = curLesson(), r = rideOf(l, d.id);
     S.atRide = { ...S.atRide, [l.id]: r.id }; save();
-    trot(`town:${l.id}`, l.rides.indexOf(r), townPts(l), () => startRide(l, r));
+    const [tk, tp] = townTok(l); trot(tk, l.rides.indexOf(r), tp, () => startRide(l, r));
   },
-  leaveRide() { stopNarration(); closeTimer(); U.view = "town"; U.qid = null; U.combo = 0; save(); render(); window.scrollTo(0, 0); },
+  leaveRide() { stopNarration(); closeTimer(); U.view = curLesson()?.camp ? "school" : "town"; U.qid = null; U.combo = 0; save(); render(); window.scrollTo(0, 0); },
   next() { nextItem(); },
-  openq(d) { clearTimeout(partyTimer); document.querySelector(".party")?.remove(); U.qid = d.id; resetItem(); U.boardMode = false; U.qStart = Date.now(); const p = PP(LP(U.lesson), d.id); if (p.done) { U.mode = "solved"; U.earned = 0; } else if (isDivBoard(curQ()) && divStage() < 3) boardStart(); render(); window.scrollTo(0, 0); },
+  openq(d) { clearTimeout(partyTimer); document.querySelector(".party")?.remove(); U.qid = d.id; resetItem(); U.boardMode = false; U.qStart = Date.now(); const p = PP(LP(U.lesson), d.id); if (p.done) { U.mode = "solved"; U.earned = 0; } else if (curLesson()?.camp?.together.includes(d.id)) { window.scrollTo(0, 0); return startCoach(); } else if (isDivBoard(curQ()) && divStage() < 3) boardStart(); render(); window.scrollTo(0, 0); },
   boardExplain() { startCoach(); },
   closeq() { backToPage(); },
   nextProblem() {
@@ -8511,6 +8599,10 @@ const acts = {
     U.demoStep++; beep(BLIP); render();
   },
   demoDone() { const lp = LP(U.lesson); lp.demoSeen = lp.demoSeen || {}; lp.demoSeen[curItem().demo.title] = true; save(); nextItem(); },
+  campNext() { const l = curLesson(); if (!l?.camp) return; acts.openq({ id: campNextId(l) }); },
+  campMore() { U.campMore = true; render(); },
+  campStart() { const l = campNow(); if (!l) return acts.view({ v: "school" }); U.campMore = false; U.campWin = null; startRide(l, rideOf(l, "camp")); },
+  campWatch() { const l = curLesson(), r = l && rideOf(l, U.ride); if (!r?.demos?.length) return; U.items = [{ type: "demo", demo: r.demos[0] }, { type: "page" }]; U.i = 0; resetItem(); render(); window.scrollTo(0, 0); },
   explainNext(d) { acts.openq({ id: d.id }); if (curQ()?.coach) startCoach(); },
   pzSlide(d) { const pz = U.pz, x = pz.x + +d.dx, y = pz.y + +d.dy; if (x < 3 || x > 6 || y < 3 || y > 4) { W.shake = 3; beep(NOPE); return; } pz.x = x; pz.y = y; pzMoved(); },
   pzTurn() { U.pz.rel = U.pz.rel.map(([x, y]) => [-y, x]); pzMoved(); },
@@ -8624,6 +8716,7 @@ const acts = {
     if (x.kind === "test") { setSubject("math"); const l = ALL_LESSONS.find((y) => y.id === x.lesson); if (!l) return; U.lesson = l.id; S.atTown = l.id; W.theme = "west"; const nx = l.perDay ? testParts(l).next : null; stampStart(x.id, day); if (nx) { save(); return startRide(l, nx); } U.view = "town"; save(); render(); return; }
     beep(BLIP); U.justDone = "";
     if (x.kind === "typing") { stampStart(x.id, day); tyOpen(); return; }
+    if (x.kind === "camp") { const l = campNow(); if (!l) return render(); stampStart(x.id, day); setSubject("math"); save(); return startRide(l, rideOf(l, "camp")); }
     if (x.kind === "verse" && x.combo && itemStatus({ ...x, combo: null }, day).done) { stampStart(x.combo.id, day); bibleOpen(); return; }
     if (x.kind === "verse") { stampStart(x.id, day); verseOpen(); return; }
     if (x.kind === "review") { if (!reviewList(day).length) return render(); stampStart(x.id, day); reviewNext(); return; }
@@ -9109,12 +9202,16 @@ function render() {
   if (U.view === "ride" || U.view === "town") save();
   if (canvas.clientWidth && Math.abs(canvas.width / Math.min(devicePixelRatio || 1, 2) - canvas.clientWidth) > 2) worldSize(W.H);
   if (U.view === "home" && !U.trotting && document.getElementById("token")) { if (LESSONS.length) placeToken("world", worldSpot(), worldPts()); else if (KNIGHT) placeToken("world", 0, [questPoint(questNext())]); else document.getElementById("token").remove(); }
-  if (U.view === "town" && !U.trotting && document.getElementById("token")) { const l = curLesson(); placeToken(`town:${l.id}`, townSpot(l), townPts(l)); }
+  if (U.view === "town" && !U.trotting && document.getElementById("token")) { const l = curLesson(), [tk, tp] = townTok(l); placeToken(tk, townSpot(l), tp); }
   if (U.view === "school" && document.querySelector(".sdmap #token")) { const l = U.trailLesson || curLesson(); if (l) placeToken(`town:${l.id}:tall${sdMapH()}`, townSpot(l), townPtsAt(l, sdMapH())); }
 }
 // The screen's real visible height, so nothing sits under Safari's bars or the home bar.
 function setAppHeight() { if (document.activeElement?.matches?.("input:not(#spellSink),textarea")) return; document.documentElement.style.setProperty("--appH", `${Math.round(window.visualViewport?.height || innerHeight)}px`); }
 setAppHeight();
+// Turning the iPad redraws the screens whose maps are sized from the screen (School Day and the town), so a map drawn
+// sideways doesn't run off the bottom upright, or the other way round (2026-12-11).
+let lastUpright = innerHeight >= innerWidth, uprightTimer = 0;
+addEventListener("resize", () => { clearTimeout(uprightTimer); uprightTimer = setTimeout(() => { const up = innerHeight >= innerWidth; if (up === lastUpright) return; lastUpright = up; if ((U.view === "school" || U.view === "town") && !U.trotting && !document.activeElement?.matches?.("input:not(#spellSink),textarea")) render(); }, 250); });
 addEventListener("resize", setAppHeight); addEventListener("orientationchange", () => setTimeout(setAppHeight, 250)); window.visualViewport?.addEventListener("resize", setAppHeight); document.addEventListener("focusout", () => setTimeout(setAppHeight, 300));
 addEventListener("pagehide", () => { save(); cloudSend(JSON.stringify(S).length < 60000); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") save(); });
