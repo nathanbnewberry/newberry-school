@@ -4061,7 +4061,7 @@ function schoolView() {
 }
 // The live site is published from GitHub Actions (.github/workflows/publish.yml) on every push to main.
 // iPads can hold an old copy of the game, so a new version loads itself when he isn't mid-problem.
-const GAME_BUILD = "f7673fb71380";
+const GAME_BUILD = "06ffe66bfcba";
 function checkForUpdate(any) {
   if (GAME_BUILD.startsWith("__") || typeof fetch !== "function") return;
   fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
@@ -5219,14 +5219,6 @@ function spellNext() {
   if (!spellTesting(sp) && sp.level === 1) sp.timer = setTimeout(() => { if (U.sp === sp && U.view === "spelling") { sp.hidden = true; render(); } }, 3500);
   spellSay();
 }
-// A clean word earns an easier shot, because the keeper covers less of the goal.
-function spellShot(clean) {
-  const sp = U.sp;
-  U.game = { kind: "kick", n: 1, free: true, spell: true, word: sp.item.w };
-  U.view = "game"; render(); window.scrollTo(0, 0); startKick();
-  kick.reach = clean ? 70 : 96;
-  const call = document.getElementById("call"); if (call) call.textContent = `You spelled ${sp.item.w}! Aim and shoot.`;
-}
 function spellBackFromShot() {
   if (kick) kick.phase = "done";
   kick = null; U.game = null; U.view = "spelling"; stopVoice();
@@ -5258,10 +5250,12 @@ function spellGoal(clean) {
   if (clean) r.cleanRounds++;
   if (sp.misses <= (sp.level >= 2 ? 0 : 1)) r.level = Math.max(r.level, Math.min(3, spellDayCap() + 1, sp.level + 1));
   if (!clean && !sp.retried.includes(it.w)) { sp.retried.push(it.w); sp.queue.push(it); }
-  const pay = clean ? 4 : 2; earn(pay); coinPop(pay); beep(CHIME);
-  sp.clean = clean; lastSaid = ""; try { if (!S.muted && S.voice !== false) playVoice("Nice spelling. Now take your shot.", "david"); } catch (e) {}
+  // No goal kick after a word any more (Nathan, 2026-12-14): the word pays its coins (and the old goal's $3) right away and the next word comes.
+  const pay = clean ? 7 : 5; earn(pay); coinPop(pay); beep(CHIME); confetti(clean ? 14 : 8);
+  day.spellCoins = (day.spellCoins || 0) + pay;
+  sp.clean = clean; lastSaid = ""; try { if (!S.muted && S.voice !== false) playVoice("Nice spelling!", "david"); } catch (e) {}
   save(); render();
-  sp.timer = setTimeout(() => { if (U.sp === sp && U.view === "spelling") spellShot(clean); }, 1500);
+  sp.timer = setTimeout(() => { if (U.sp === sp && U.view === "spelling") { spellNext(); render(); } }, 1300);
 }
 function spellKey(d) {
   const sp = U.sp; if (!sp?.item || sp.locked) return;
@@ -5275,9 +5269,9 @@ function spellKey(d) {
       const right = sp.typed.toLowerCase().replace(/\s+/g, "") === it.w.toLowerCase().replace(/\s+/g, ""); sp.locked = true;
       (right ? sp.right : sp.missed).push({ w: it.w, typed: sp.typed });
       if (!right && sp.mode === "bee") { r.typed = [...new Set([...r.typed, sp.typed])].slice(-6); r.misses++; }
-      sp.scored = right; sp.beeMsg = right ? (sp.mode === "pretest" ? "Got it!" : "Nice spelling. Now take your shot.") : "Good try. We'll practice that one."; playSfx(right ? "coin" : "soft", .7);
+      sp.scored = right; sp.beeMsg = right ? "Got it!" : "Good try. We'll practice that one."; playSfx(right ? "coin" : "soft", .7);
       save(); render();
-      sp.timer = setTimeout(() => { if (U.sp !== sp || U.view !== "spelling") return; sp.beeMsg = ""; if (right && sp.mode === "bee") return spellShot(true); spellNext(); render(); }, right && sp.mode === "pretest" ? 700 : 1400);
+      sp.timer = setTimeout(() => { if (U.sp !== sp || U.view !== "spelling") return; sp.beeMsg = ""; spellNext(); render(); }, right ? 700 : 1400);
       return;
     } else if (sp.typed.length < it.w.length + 3) sp.typed += k;
     beep(KEY_TAP); render(); return;
@@ -5448,7 +5442,7 @@ function spellingView() {
   const sp = U.sp || (spellOpen(), U.sp), day = schoolDay(), list = spellList(), active = spellActive(), mastered = spellMastered();
   const top = `<div class="hud"><button class="btn mapbig" data-act="view" data-v="school">&#9664; Back</button><h2>${esc(list.title)}</h2><span class="chip nug"><i></i>$${S.nuggets}</span></div>`;
   const beeBtn = `<button class="btn go wide" data-act="spellBee">Take the Spelling Test</button>`, preBtn = `<button class="btn go wide" data-act="spellPretest">Take the practice test</button>`;
-  if (sp.screen === "today") return `${top}${bubble(spellPracticeDay() && !day.spellPretest ? "Great practice! One more step today: the practice test." : "That's all your words for today. Nice work.")}<div class="center statesdone"><div class="big">${day.spellGoals || 0} ${day.spellGoals === 1 ? "goal" : "goals"} today!</div><p>${mastered} of ${active.length} words known from memory.</p>${spellBeeDay() && !day.spellBee ? beeBtn : spellPracticeDay() && !day.spellPretest ? `<p>Tomorrow is the spelling test. Take the practice test now to finish spelling today. It doesn't count.</p>${preBtn}` : !spellBeeDay() && mastered === active.length ? preBtn : ""}<button class="btn ${spellPracticeDay() && !day.spellPretest ? "dark" : "go"} wide" data-act="view" data-v="school">Back</button><button class="btn dark wide" data-act="spellMore">Keep kicking</button></div>`;
+  if (sp.screen === "today") return `${top}${bubble(spellPracticeDay() && !day.spellPretest ? "Great practice! One more step today: the practice test." : "That's all your words for today. Nice work.")}<div class="center statesdone"><div class="big">$${day.spellCoins || 0} in coins today!</div><p>${mastered} of ${active.length} words known from memory.</p>${spellBeeDay() && !day.spellBee ? beeBtn : spellPracticeDay() && !day.spellPretest ? `<p>Tomorrow is the spelling test. Take the practice test now to finish spelling today. It doesn't count.</p>${preBtn}` : !spellBeeDay() && mastered === active.length ? preBtn : ""}<button class="btn ${spellPracticeDay() && !day.spellPretest ? "dark" : "go"} wide" data-act="view" data-v="school">Back</button><button class="btn dark wide" data-act="spellMore">Keep going</button></div>`;
   if (sp.screen === "ready") return `${top}${bubble("Warm-up done. You know these words. Time to show it.")}<div class="center statesdone"><div class="big">Ready for your test!</div><p>${mastered} of ${active.length} words known from memory.</p>${beeBtn}<button class="btn dark wide" data-act="view" data-v="school">Back</button></div>`;
   if (sp.screen === "allDone") return `${top}${bubble("You know every word from memory. Time for the test.")}<div class="center statesdone"><div class="big">All ${active.length} words!</div>${beeBtn}<button class="btn dark wide" data-act="view" data-v="school">Back</button></div>`;
   if (sp.screen === "beeDone" && sp.mode === "pretest") { const pr = day.spellPretest || { right: sp.right.length, total: sp.right.length + sp.missed.length }; return `${top}${bubble(sp.missed.length ? "Good practice. Let's fix the ones you missed, so tomorrow is easy." : "Every word right. You're ready for tomorrow!")}<div class="center statesdone"><div class="big">${pr.right} of ${pr.total} on the practice test</div>${sp.missed.length ? `<p>Let's practice: ${sp.missed.map((x) => esc(x.w)).join(", ")}.</p><button class="btn go wide" data-act="spellFix">Practice those words</button>` : ""}<button class="btn ${sp.missed.length ? "dark" : "go"} wide" data-act="view" data-v="school">Back</button></div>`; }
@@ -5457,15 +5451,15 @@ function spellingView() {
   const nextL = w[sp.typed.length];
   setTimeout(spellScene, 0);
   const show = sp.mode === "practice" && !sp.hidden;
-  const say = spellTesting(sp) ? sp.beeMsg || SPELL_LINES[sp.mode] : sp.scored ? "Nice spelling. Now take your shot." : sp.hint ? `The next letter is ${nextL.toUpperCase()}.` : sp.shake ? "Good try. Try another letter." : SPELL_LINES[Math.min(2, sp.level)];
+  const say = spellTesting(sp) ? sp.beeMsg || SPELL_LINES[sp.mode] : sp.scored ? "Nice spelling!" : sp.hint ? `The next letter is ${nextL.toUpperCase()}.` : sp.shake ? "Good try. Try another letter." : SPELL_LINES[Math.min(2, sp.level)];
   const letterKeys = (row) => row.split("").map((c) => `<button class="spellk" data-act="spellKey" data-k="${c}" aria-label="${c}">${c}</button>`).join("");
   const backIcon = `<svg viewBox="0 0 28 20" aria-hidden="true"><path d="M9 1.500h15a2.500 2.500 0 0 1 2.500 2.500v12a2.500 2.500 0 0 1-2.500 2.500H9L1.500 10z" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/><path d="M12.500 6.500l7 7M19.500 6.500l-7 7" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg>`;
   const kb = `<div class="spellrow">${letterKeys("qwertyuiop")}</div><div class="spellrow inset">${letterKeys("asdfghjkl")}</div><div class="spellrow"><span class="spellgap"></span>${letterKeys("zxcvbnm")}<button class="spellk fn back" data-act="spellKey" data-k="DEL" aria-label="Backspace">${backIcon}</button></div><div class="spellrow"><button class="spellk space" data-act="spellKey" data-k="SPACE" aria-label="Space">space</button><button class="spellk fn ret ${spellTesting(sp) ? "go" : ""}" data-act="spellKey" data-k="RETURN" aria-label="Return">return</button></div>`;
   const count = spellTesting(sp) ? `${sp.mode === "pretest" ? "Practice done &#10003; Last step, the practice test" : "Test"}: word ${sp.right.length + sp.missed.length + 1} of ${active.length}` : `${Math.min(day.spellWords || 0, active.length)} of ${active.length} words today &#183; ${mastered} of ${active.length} from memory`;
   const doneN = spellTesting(sp) ? sp.right.length + sp.missed.length : Math.min(day.spellWords || 0, active.length), leftN = active.length - doneN;
-  const progLabel = sp.extra && !leftN ? "Bonus kicks" : !leftN ? "Done for today" : leftN <= 3 ? `Almost done! ${leftN} to go` : `${leftN} words to go`;
+  const progLabel = sp.extra && !leftN ? "Bonus words" : !leftN ? "Done for today" : leftN <= 3 ? `Almost done! ${leftN} to go` : `${leftN} words to go`;
   const prog = `<div class="spellprog ${leftN && leftN <= 3 ? "near" : ""}" role="progressbar" aria-valuemin="0" aria-valuemax="${active.length}" aria-valuenow="${doneN}" aria-label="${doneN} of ${active.length} words done"><div class="spellprogbar"><i style="width:${active.length ? (doneN / active.length) * 100 : 0}%"></i></div><b>${progLabel}</b></div>`;
-  return `${top}${bubble(say, sp.shake ? "shake" : "", true)}<div class="spellgame"><div class="spellscene">${kickScene().replace('preserveAspectRatio="xMidYMid slice"', 'preserveAspectRatio="xMidYMid meet"').replace('id="pitch"', 'id="spellPitch"')}</div><div class="spellside">${prog}<p class="statesbar">${count} &#183; ${day.spellGoals || 0} ${day.spellGoals === 1 ? "goal" : "goals"}</p><div class="spellword ${show ? "" : "gone"}">${show ? esc(w) : `<button class="btn dark small" data-act="spellSayAgain">Hear it again</button>`}</div><div class="spellslots ${sp.shake ? "shake" : ""}">${slots.map((c, i) => `<span class="${c ? "on" : ""} ${sp.hint && i === sp.typed.length ? "hinted" : ""}">${esc(c || (sp.hint && i === sp.typed.length ? nextL : ""))}</span>`).join("")}</div><p class="spellhelp">${spellTesting(sp) ? "Tap return when you're done." : "Tap return to hear it again."}</p><div class="spellkb">${kb}</div></div></div>`;
+  return `${top}${bubble(say, sp.shake ? "shake" : "", true)}<div class="spellgame"><div class="spellscene">${kickScene().replace('preserveAspectRatio="xMidYMid slice"', 'preserveAspectRatio="xMidYMid meet"').replace('id="pitch"', 'id="spellPitch"')}</div><div class="spellside">${prog}<p class="statesbar">${count} &#183; $${day.spellCoins || 0} today</p><div class="spellword ${show ? "" : "gone"}">${show ? esc(w) : `<button class="btn dark small" data-act="spellSayAgain">Hear it again</button>`}</div><div class="spellslots ${sp.shake ? "shake" : ""}">${slots.map((c, i) => `<span class="${c ? "on" : ""} ${sp.hint && i === sp.typed.length ? "hinted" : ""}">${esc(c || (sp.hint && i === sp.typed.length ? nextL : ""))}</span>`).join("")}</div><p class="spellhelp">${spellTesting(sp) ? "Tap return when you're done." : "Tap return to hear it again."}</p><div class="spellkb">${kb}</div></div></div>`;
 }
 function spellLog() {
   const list = spellList(), bees = spellBees(), active = spellActive();
