@@ -4061,7 +4061,7 @@ function schoolView() {
 }
 // The live site is published from GitHub Actions (.github/workflows/publish.yml) on every push to main.
 // iPads can hold an old copy of the game, so a new version loads itself when he isn't mid-problem.
-const GAME_BUILD = "50eb95f66921";
+const GAME_BUILD = "7cb71bb349fe";
 function checkForUpdate(any) {
   if (GAME_BUILD.startsWith("__") || typeof fetch !== "function") return;
   fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
@@ -4551,6 +4551,8 @@ const BIBLE_PLACES = {
   babylon: ["Babylon", 32.54, 44.42], nineveh: ["Nineveh", 36.36, 43.15], susa: ["Susa", 32.19, 48.26], ararat: ["Mountains of Ararat", 39.2, 44.0],
   damascus: ["Damascus", 33.51, 36.29], tarsus: ["Tarsus", 36.92, 34.89], antioch: ["Antioch", 36.20, 36.16], cyprus: ["Cyprus", 35.05, 33.3], greatsea: ["The Great Sea", 32.9, 33.6],
 };
+// The "teach" questions at the end (Nathan, 2026-12-16) teach how the Bible is put together: the two testaments, the
+// books and their groups, and chapter and verse. They come first, in order, on a bookshelf picture (`bibleShelfSvg`).
 const BIBLE_QS = [
 {"id": "creation-days", "story": "Creation", "q": "How many days did God take to make the world before he rested?", "a": "Six", "w": ["Three", "Ten"], "place": "", "fact": "God made everything in six days and rested on the seventh.", "ref": "Genesis 2:2"},
 {"id": "creation-light", "story": "Creation", "q": "What did God make on the very first day?", "a": "Light", "w": ["Fish", "Trees"], "place": "", "fact": "On day one God said, Let there be light, and there was light.", "ref": "Genesis 1:3"},
@@ -4627,7 +4629,32 @@ const BIBLE_QS = [
 {"id": "tarsus", "story": "Paul", "q": "Paul was born in which city?", "a": "Tarsus", "w": ["Bethlehem", "Nineveh"], "place": "tarsus", "fact": "Paul was born in Tarsus.", "ref": "Acts 22:3"},
 {"id": "antioch", "story": "The Church", "q": "Where were Jesus' followers first called Christians?", "a": "Antioch", "w": ["Rome", "Jericho"], "place": "antioch", "fact": "The disciples were first called Christians in Antioch.", "ref": "Acts 11:26"},
 {"id": "cyprus", "story": "Paul", "q": "On their first trip, Paul and Barnabas sailed to which island?", "a": "Cyprus", "w": ["Hawaii", "Crete"], "place": "cyprus", "fact": "Paul and Barnabas sailed to the island of Cyprus.", "ref": "Acts 13:4"},
-{"id": "ephesians", "story": "Paul", "q": "Ephesians 2:10 comes from a letter. Who wrote it?", "a": "Paul", "w": ["Moses", "David"], "place": "", "fact": "Paul wrote the letter to the church in Ephesus.", "ref": "Ephesians 1:1"}
+{"id": "ephesians", "story": "Paul", "q": "Ephesians 2:10 comes from a letter. Who wrote it?", "a": "Paul", "w": ["Moses", "David"], "place": "", "fact": "Paul wrote the letter to the church in Ephesus.", "ref": "Ephesians 1:1"},
+{"id": "order-two-parts", "story": "The Bible's two parts", "q": "The Bible has two big parts. What are they called?", "a": "Old Testament and New Testament", "w": ["Old Book and New Book", "First Bible and Second Bible"], "place": "", "fact": "The Bible has two parts, the Old Testament and the New Testament. Testament means covenant, a promise God makes with his people.", "ref": "Table of contents", "teach": 1, "shelf": "both"},
+{"id": "order-ot-when", "story": "The Bible's two parts", "q": "Which part tells about the time before Jesus was born?", "a": "Old Testament", "w": ["New Testament", "The Gospels"], "place": "", "fact": "The Old Testament tells about creation, Noah, Abraham, Moses, David and the prophets, before Jesus was born, and it points ahead to him.", "ref": "Luke 24:27", "teach": 2, "shelf": "ot"},
+{"id": "order-nt-what", "story": "The Bible's two parts", "q": "The New Testament tells about Jesus and what else?", "a": "The first churches", "w": ["The walls of Jericho falling", "Daniel in the lions' den"], "place": "", "fact": "The New Testament tells about Jesus' life, his death and rising again, and how the first churches grew.", "ref": "Acts 2:47", "teach": 3, "shelf": "nt"},
+{"id": "order-new-covenant", "story": "The Bible's two parts", "q": "At the Last Supper, Jesus said the cup was the new what?", "a": "Covenant", "w": ["Kingdom", "Temple"], "place": "", "fact": "Jesus said, This cup is the new covenant in my blood. That's where the New Testament gets its name, because testament means covenant.", "ref": "Luke 22:20", "teach": 4, "shelf": "nt"},
+{"id": "order-66", "story": "Books of the Bible", "q": "How many books are in the whole Bible?", "a": "66", "w": ["12", "100"], "place": "", "fact": "The Bible is like a library of 66 books in one, and God inspired all of it.", "ref": "2 Timothy 3:16", "teach": 5, "shelf": "both"},
+{"id": "order-39", "story": "Books of the Bible", "q": "How many books are in the Old Testament?", "a": "39", "w": ["27", "50"], "place": "", "fact": "The Old Testament has 39 books.", "ref": "Table of contents", "teach": 6, "shelf": "ot"},
+{"id": "order-27", "story": "Books of the Bible", "q": "How many books are in the New Testament?", "a": "27", "w": ["39", "12"], "place": "", "fact": "The New Testament has 27 books, and 39 plus 27 makes 66.", "ref": "Table of contents", "teach": 7, "shelf": "nt"},
+{"id": "order-first", "story": "Books of the Bible", "q": "What is the very first book of the Bible?", "a": "Genesis", "w": ["Matthew", "Exodus"], "place": "", "fact": "Genesis comes first. Genesis means origin, how things began, and it starts with God creating the world.", "ref": "Genesis 1:1", "teach": 8, "shelf": "genesis"},
+{"id": "order-last", "story": "Books of the Bible", "q": "What is the very last book of the Bible?", "a": "Revelation", "w": ["Malachi", "Jude"], "place": "", "fact": "Revelation is last. It tells how Jesus will come back and make everything new.", "ref": "Revelation 21:5", "teach": 9, "shelf": "revelation"},
+{"id": "order-matthew", "story": "Books of the Bible", "q": "Which book starts the New Testament?", "a": "Matthew", "w": ["Genesis", "Acts"], "place": "", "fact": "Matthew is the first book of the New Testament, and it begins with Jesus' family line.", "ref": "Matthew 1:1", "teach": 10, "shelf": "matthew"},
+{"id": "order-malachi", "story": "Books of the Bible", "q": "What is the last book of the Old Testament?", "a": "Malachi", "w": ["Revelation", "Isaiah"], "place": "", "fact": "Malachi is the last Old Testament book. After it, about 400 years passed before Jesus was born.", "ref": "Malachi 1:1", "teach": 11, "shelf": "malachi"},
+{"id": "order-law", "story": "Books of the Bible", "q": "The first five books are the books of Moses. What are they called?", "a": "The Law", "w": ["The Gospels", "The Letters"], "place": "", "fact": "Genesis, Exodus, Leviticus, Numbers and Deuteronomy are called the Law, the books of Moses.", "ref": "Luke 24:44", "teach": 12, "shelf": "law"},
+{"id": "order-history", "story": "Books of the Bible", "q": "Joshua, Judges, Ruth and the books of Kings are in which group?", "a": "History", "w": ["Poetry and wisdom", "The Letters"], "place": "", "fact": "The history books tell what happened to God's people Israel after Moses, from Joshua to Esther.", "ref": "Joshua 1:9", "teach": 13, "shelf": "history"},
+{"id": "order-poetry", "story": "Books of the Bible", "q": "Job, Psalms and Proverbs are in which group of books?", "a": "Poetry and wisdom", "w": ["The Gospels", "The Letters"], "place": "", "fact": "Job, Psalms, Proverbs, Ecclesiastes and Song of Songs are poetry and wisdom: songs, prayers and wise sayings.", "ref": "Psalm 119:105", "teach": 14, "shelf": "poetry"},
+{"id": "order-prophets", "story": "Books of the Bible", "q": "Isaiah, Jeremiah and Daniel are in which group?", "a": "The Prophets", "w": ["The Law", "The Gospels"], "place": "", "fact": "Prophets spoke God's messages to his people, and many told ahead about Jesus.", "ref": "Isaiah 9:6", "teach": 15, "shelf": "prophets"},
+{"id": "order-gospels", "story": "Books of the Bible", "q": "Matthew, Mark, Luke and John are called what?", "a": "The Gospels", "w": ["The Prophets", "The Law"], "place": "", "fact": "The four Gospels tell the good news about Jesus. Gospel means good news.", "ref": "Mark 1:1", "teach": 16, "shelf": "gospels"},
+{"id": "order-acts", "story": "Books of the Bible", "q": "Which book tells how the church began after Jesus went back to heaven?", "a": "Acts", "w": ["Genesis", "Psalms"], "place": "", "fact": "Acts tells how the Holy Spirit came and the church grew, from Jerusalem out to the world.", "ref": "Acts 1:8", "teach": 17, "shelf": "acts"},
+{"id": "order-letters", "story": "Books of the Bible", "q": "Most books in the New Testament are what kind?", "a": "Letters", "w": ["Songs", "Laws"], "place": "", "fact": "21 New Testament books are letters to churches and people. Paul wrote 13 of them, like Romans and Ephesians.", "ref": "Romans 1:7", "teach": 18, "shelf": "letters"},
+{"id": "order-greek", "story": "Books of the Bible", "q": "The Old Testament was written mostly in Hebrew. What language was the New Testament written in?", "a": "Greek", "w": ["English", "Latin"], "place": "", "fact": "The New Testament was written in Greek, and the Old Testament mostly in Hebrew. Our English Bible is a translation.", "ref": "Table of contents", "teach": 19, "shelf": "both"},
+{"id": "cv-chapter", "story": "Chapter and verse", "q": "In John 3:16, what does the 3 mean?", "a": "Chapter 3", "w": ["Verse 3", "Book 3"], "place": "", "fact": "John is the book, 3 is the chapter, and 16 is the verse. The number before the two dots is always the chapter.", "ref": "John 3:16", "teach": 20, "card": "John|3|16"},
+{"id": "cv-verse", "story": "Chapter and verse", "q": "In John 3:16, what does the 16 mean?", "a": "Verse 16", "w": ["Chapter 16", "Page 16"], "place": "", "fact": "The number after the two dots is the verse. A verse is a short piece, often a sentence or part of one.", "ref": "John 3:16", "teach": 21, "card": "John|3|16"},
+{"id": "cv-which", "story": "Chapter and verse", "q": "Which one means the book of Psalms, chapter 23, verse 1?", "a": "Psalm 23:1", "w": ["Psalm 1:23", "Psalm 23"], "place": "", "fact": "Psalm 23:1 is chapter 23, verse 1: The Lord is my shepherd; I have what I need. We say Psalm, without the s, when we mean just one of them.", "ref": "Psalm 23:1", "teach": 22, "shelf": "psalms"},
+{"id": "cv-why", "story": "Chapter and verse", "q": "Why were chapter and verse numbers added to the Bible?", "a": "To help people find their place", "w": ["To make it longer", "To change the words"], "place": "", "fact": "The Bible's writers didn't use numbers. More than a thousand years later, chapters and verses were added so everyone could find the same spot fast.", "ref": "Acts 17:11", "teach": 23, "shelf": "both"},
+{"id": "cv-psalms", "story": "Chapter and verse", "q": "Which book has the most chapters, 150 of them?", "a": "Psalms", "w": ["Genesis", "Revelation"], "place": "", "fact": "Psalms has 150 chapters, and each one is a song or a prayer. Open your Bible near the middle and you'll often land in Psalms.", "ref": "Psalm 150:6", "teach": 24, "shelf": "psalms"},
+{"id": "cv-first-samuel", "story": "Chapter and verse", "q": "What does the 1 in 1 Samuel mean?", "a": "First Samuel", "w": ["Chapter 1", "Verse 1"], "place": "", "fact": "Some books come in parts. 1 Samuel is read First Samuel, and 2 Samuel is Second Samuel.", "ref": "1 Samuel 17:45", "teach": 25, "card": "1 Samuel|17|45"}
 ];
 // The Bible lands, drawn flat from latitude and longitude. Places in Israel zoom in so they can be seen.
 const BX = (lon) => (lon - 29) * 51.4, BY = (lat) => (39.5 - lat) * 60;
@@ -4658,6 +4685,32 @@ function bibleMapSvg(q, answered) {
     ${BIBLE_RIVERS.map((r) => `<path d="${bPath(r, false)}" fill="none" stroke="#5a9ccc" stroke-width="${(zoom ? 1.6 : 3)}" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}
     ${labels}${pin}</svg>`;
 }
+// A shelf of all 66 books, Old Testament on top and New Testament below, colored by group. Names, counts and the
+// glow on the asked-about books show only after he answers, so the picture never gives the answer away.
+const BIBLE_SHELF = [
+  ["ot", [["law", "#b5472f", "Gen Exod Lev Num Deut"], ["history", "#c9822b", "Josh Judg Ruth 1Sam 2Sam 1Kgs 2Kgs 1Chr 2Chr Ezra Neh Esth"], ["poetry", "#4f8a3c", "Job Ps Prov Eccl Song"], ["prophets", "#3b6aa8", "Isa Jer Lam Ezek Dan Hos Joel Amos Obad Jonah Mic Nah Hab Zeph Hag Zech Mal"]]],
+  ["nt", [["gospels", "#c8202c", "Matt Mark Luke John"], ["acts", "#d9a21b", "Acts"], ["letters", "#6b4fa0", "Rom 1Cor 2Cor Gal Eph Phil Col 1Thes 2Thes 1Tim 2Tim Titus Phlm Heb Jas 1Pet 2Pet 1Jn 2Jn 3Jn Jude"], ["revelation", "#2a7f7a", "Rev"]]]];
+const BIBLE_GROUP_NAMES = { law: "Law", history: "History", poetry: "Poetry", prophets: "Prophets", gospels: "Gospels", acts: "Acts", letters: "Letters", revelation: "Rev." };
+const BIBLE_ONE = { genesis: "Gen", malachi: "Mal", matthew: "Matt", revelation: "Rev", acts: "Acts", psalms: "Ps" };
+function bibleShelfSvg(q, answered) {
+  if (q.card) {
+    const [book, ch, vs] = q.card.split("|"), lab = (x, t, c) => answered ? `<text x="${x}" y="640" text-anchor="middle" font-family="Rye,Georgia,serif" font-size="46" fill="${c}">${t}</text>` : "";
+    return `<svg class="map biblemap" viewBox="0 0 1008 930" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A Bible reference"><rect x="-20" y="-20" width="1050" height="970" fill="#e8d29a"/><rect x="90" y="300" width="828" height="260" rx="30" fill="#fff8e6" stroke="#7a5a2e" stroke-width="6"/>
+      <text x="504" y="475" text-anchor="middle" font-family="Rye,Georgia,serif" font-size="120" fill="#2c1a0e"><tspan fill="#7a5a2e">${esc(book)}</tspan> <tspan fill="#c8202c">${esc(ch)}</tspan><tspan fill="#2c1a0e">:</tspan><tspan fill="#1d4f75">${esc(vs)}</tspan></text>
+      ${lab(290, "book", "#7a5a2e")}${lab(640, "chapter", "#c8202c")}${lab(820, "verse", "#1d4f75")}</svg>`;
+  }
+  const hl = q.shelf, rows = BIBLE_SHELF.map(([t, groups], r) => {
+    const books = groups.flatMap(([g, col, names]) => names.split(" ").map((n) => ({ g, col, n }))), W = 900 / books.length, y0 = r ? 560 : 170, h = 260;
+    const lit = (b) => answered && (hl === "both" || hl === t || hl === b.g || BIBLE_ONE[hl] === b.n);
+    const spines = books.map((b, i) => { const x = 54 + i * W, on = lit(b), dim = answered && !on && hl !== "both";
+      return `<rect x="${x.toFixed(1)}" y="${y0 + (i % 3) * 8}" width="${(W - 3).toFixed(1)}" height="${h - (i % 3) * 8}" rx="3" fill="${b.col}" opacity="${dim ? .3 : 1}" stroke="${on && hl !== "both" && hl !== t ? "#ffe680" : "#2c1a0e"}" stroke-width="${on && hl !== "both" && hl !== t ? 5 : 1.5}"/>`
+        + (answered && on && W > 18 ? `<text transform="translate(${(x + W / 2 + 5).toFixed(1)} ${y0 + h - 14}) rotate(-90)" font-family="system-ui,sans-serif" font-weight="700" font-size="${Math.min(22, W * .8).toFixed(0)}" fill="#fff">${b.n}</text>` : ""); }).join("");
+    let gx = 54; const tags = answered ? groups.map(([g, col, names]) => { const n = names.split(" ").length, x = gx + n * W / 2; gx += n * W; return `<text x="${x.toFixed(1)}" y="${y0 + h + 40}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="${n < 3 ? 20 : 26}" fill="${col}">${BIBLE_GROUP_NAMES[g]}</text>`; }).join("") : "";
+    const title = answered ? `<text x="504" y="${y0 - 22}" text-anchor="middle" font-family="Rye,Georgia,serif" font-size="40" fill="#2c1a0e">${t === "ot" ? "Old Testament · 39 books" : "New Testament · 27 books"}</text>` : "";
+    return `${title}<rect x="30" y="${y0 + h}" width="948" height="18" fill="#7a4a22"/>${spines}${tags}`;
+  }).join("");
+  return `<svg class="map biblemap" viewBox="0 0 1008 930" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A shelf of the 66 books of the Bible"><rect x="-20" y="-20" width="1050" height="970" fill="#e8d29a"/>${rows}</svg>`;
+}
 function bibleGame() { S.bible = S.bible || {}; S.bible.right = S.bible.right || {}; S.bible.miss = S.bible.miss || {}; return S.bible; }
 const bibleToday = (day = schoolDay()) => Math.min(day.bibleTries || 0, BIBLE_DAILY);
 // A question is shaky when its latest try was a miss. Times keep this right when saves from two iPads merge.
@@ -4671,7 +4724,8 @@ function bibleNext() {
   if (!bg.queue.length) {
     // Shaky ones first, then ones never answered right, then review. Shuffled so stories mix.
     const shaky = BIBLE_QS.filter((q) => bibleShaky(g, q.id)), fresh = BIBLE_QS.filter((q) => !g.right[q.id] && !g.miss[q.id]), known = BIBLE_QS.filter((q) => g.right[q.id] && !bibleShaky(g, q.id));
-    bg.queue.push(...shuffled(shaky), ...shuffled(fresh), ...shuffled(known));
+    // New "how the Bible is put together" questions come first and in order, so each builds on the last.
+    bg.queue.push(...shuffled(shaky), ...fresh.filter((q) => q.teach).sort((a, b) => a.teach - b.teach), ...shuffled(fresh.filter((q) => !q.teach)), ...shuffled(known));
   }
   bg.q = bg.queue.shift();
   bg.choices = shuffled([bg.q.a, ...bg.q.w]);
@@ -4687,7 +4741,7 @@ function bibleSayThen(bg, text, then) {
   try { clearInterval(sayTimer); sayText = text; sayIdx = 0; markWord(); document.body.classList.add("talking"); playVoice(text, "david", go, (i) => { if (i !== sayIdx) { sayIdx = i; markWord(); } }); } catch (e) { go(); }
 }
 // "The right answer is a lion and a bear." Common words start small; names keep their capital.
-const bibleRightSay = (q) => `The right answer is ${/^(A|An|The|In|On|His|Their|It|He|At|Six|Seven|Ten|Two|Three|Five|Light|Angels|Ravens|Fire|Flames|Shepherd|Fishermen|Wisdom|Grain|Manna|Wine|Plenty)\b/.test(q.a) ? q.a[0].toLowerCase() + q.a.slice(1) : q.a}${/[.!?]$/.test(q.a) ? "" : "."}`;
+const bibleRightSay = (q) => `The right answer is ${/^(A|An|The|In|On|Chapter|Verse|First|Letters|History|Poetry|To|Covenant|His|Their|It|He|At|Six|Seven|Ten|Two|Three|Five|Light|Angels|Ravens|Fire|Flames|Shepherd|Fishermen|Wisdom|Grain|Manna|Wine|Plenty)\b/.test(q.a) ? q.a[0].toLowerCase() + q.a.slice(1) : q.a}${/[.!?]$/.test(q.a) ? "" : "."}`;
 function biblePick(d) {
   const bg = U.bg; if (!bg || bg.locked || !bg.q) return;
   const g = bibleGame(), day = schoolDay(), q = bg.q, right = d.c === q.a;
@@ -4704,7 +4758,7 @@ function biblePick(d) {
   else bibleSayThen(bg, `Good try. ${bibleRightSay(q)} ${q.fact}`, () => { bg.waitNext = true; render(); });
 }
 // Each story gets a picture so the question feels like a scene, not a quiz (Nathan, 2026-11-09: more fun, less basic).
-const BIBLE_ICONS = { "Creation": "&#127757;", "The Tower of Babel": "&#127959;", "Noah": "&#127752;", "Abraham": "&#11088;", "Jacob": "&#129692;", "Joseph": "&#129509;", "Moses": "&#128293;", "Joshua": "&#127930;", "Gideon": "&#127994;", "Samson": "&#129409;", "Ruth": "&#127806;", "Samuel": "&#128367;", "David": "&#128017;", "David and Goliath": "&#129704;", "King David": "&#128081;", "Solomon": "&#127963;", "Elijah": "&#128293;", "Naaman": "&#128167;", "Jonah": "&#128011;", "Daniel": "&#129409;", "Daniel's friends": "&#128293;", "Esther": "&#128081;", "Nehemiah": "&#129521;", "Jesus": "&#10013;", "Jesus' stories": "&#128220;", "The Church": "&#128330;", "Peter": "&#127907;", "Paul": "&#9973;" };
+const BIBLE_ICONS = { "Creation": "&#127757;", "The Tower of Babel": "&#127959;", "Noah": "&#127752;", "Abraham": "&#11088;", "Jacob": "&#129692;", "Joseph": "&#129509;", "Moses": "&#128293;", "Joshua": "&#127930;", "Gideon": "&#127994;", "Samson": "&#129409;", "Ruth": "&#127806;", "Samuel": "&#128367;", "David": "&#128017;", "David and Goliath": "&#129704;", "King David": "&#128081;", "Solomon": "&#127963;", "Elijah": "&#128293;", "Naaman": "&#128167;", "Jonah": "&#128011;", "Daniel": "&#129409;", "Daniel's friends": "&#128293;", "Esther": "&#128081;", "Nehemiah": "&#129521;", "Jesus": "&#10013;", "Jesus' stories": "&#128220;", "The Church": "&#128330;", "Peter": "&#127907;", "Paul": "&#9973;", "The Bible's two parts": "&#128214;", "Books of the Bible": "&#128218;", "Chapter and verse": "&#128290;" };
 // Today's ten questions as a trail the camel walks: a gold step for right, a blue one for a brave try.
 function bibleTrail(day, extra) {
   const steps = (day.bibleTrail || []).slice(extra ? -BIBLE_DAILY : 0, BIBLE_DAILY), at = Math.min(steps.length, BIBLE_DAILY - 1);
@@ -4719,7 +4773,7 @@ function bibleView() {
   const q = bg.q, n = bibleToday();
   const label = `${bg.extra ? "Bonus question" : `Question ${Math.min(n + 1, BIBLE_DAILY)} of ${BIBLE_DAILY} today`} &#183; ${learned} of ${BIBLE_QS.length} known`;
   const streak = bg.streak >= 2 ? `<span class="bgstreak">&#128293; ${bg.streak} in a row</span>` : "";
-  return `${top}${bibleTrail(schoolDay(), bg.extra)}${bubble(bg.msg || q.q)}<div class="statespart2 bgplay"><div class="statesmapwrap">${bibleMapSvg(q, !!bg.picked)}</div><div class="statesanswers"><div class="bgstory ${bg.picked ? "still" : ""}"><span class="bgicon">${BIBLE_ICONS[q.story] || "&#128220;"}</span><h2>${esc(q.story)}</h2>${streak}</div>${bg.choices.map((c, i) => `<button class="btn ${bg.picked ? (c === q.a ? "go bgwin" : c === bg.picked ? "dark stgood" : "dark") : "dark"} statesanswer ${bg.picked ? "" : "bganswer"}" style="animation-delay:${i * 90}ms" data-act="biblePick" data-c="${esc(c)}" ${bg.picked ? "disabled" : ""}><span class="bgletter">${"ABC"[i]}</span>${esc(c)}</button>`).join("")}${bg.picked ? `<p class="sub">${esc(q.ref)}</p>` : ""}${bg.waitNext ? `<button class="btn go wide" data-act="bibleGoOn">Next question &#9654;</button>` : ""}</div></div>`;
+  return `${top}${bibleTrail(schoolDay(), bg.extra)}${bubble(bg.msg || q.q)}<div class="statespart2 bgplay"><div class="statesmapwrap">${q.shelf || q.card ? bibleShelfSvg(q, !!bg.picked) : bibleMapSvg(q, !!bg.picked)}</div><div class="statesanswers"><div class="bgstory ${bg.picked ? "still" : ""}"><span class="bgicon">${BIBLE_ICONS[q.story] || "&#128220;"}</span><h2>${esc(q.story)}</h2>${streak}</div>${bg.choices.map((c, i) => `<button class="btn ${bg.picked ? (c === q.a ? "go bgwin" : c === bg.picked ? "dark stgood" : "dark") : "dark"} statesanswer ${bg.picked ? "" : "bganswer"}" style="animation-delay:${i * 90}ms" data-act="biblePick" data-c="${esc(c)}" ${bg.picked ? "disabled" : ""}><span class="bgletter">${"ABC"[i]}</span>${esc(c)}</button>`).join("")}${bg.picked ? `<p class="sub">${esc(q.ref)}</p>` : ""}${bg.waitNext ? `<button class="btn go wide" data-act="bibleGoOn">Next question &#9654;</button>` : ""}</div></div>`;
 }
 /* ---------- Frontier Science Lab: predict, then watch it happen (Nathan, 2026-11-09) ---------- */
 // Eight quick challenges a day: sink or float in the water tank, what happens next, sort it into the right bin, and
