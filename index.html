@@ -2107,7 +2107,10 @@ function schoolPlan() {
 }
 // Saturday and Sunday aren't school days: the game treats them as the coming Monday, so School Day, the verse,
 // lessons and spelling all show Monday's work, and anything done on a weekend counts toward Monday (Nathan, 2026-11-09).
-const schoolNow = () => { const d = new Date(), wd = d.getDay(); if (wd === 6 || wd === 0) { d.setDate(d.getDate() + (wd === 6 ? 2 : 1)); d.setHours(8, 0, 0, 0); } return d; };
+// School breaks (Nathan, 2026-12-22: off until New Year's): break days count as the first school day after.
+const SCHOOL_BREAKS = [["2026-12-23", "2027-01-03"]];
+const ymdLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const schoolNow = () => { const d = new Date(), wd = d.getDay(); if (wd === 6 || wd === 0) { d.setDate(d.getDate() + (wd === 6 ? 2 : 1)); d.setHours(8, 0, 0, 0); } const k = ymdLocal(d), br = SCHOOL_BREAKS.find(([a, b]) => k >= a && k <= b); if (br) { const [y, m, dd] = br[1].split("-").map(Number); const e = new Date(y, m - 1, dd + 1, 8); while (e.getDay() % 6 === 0) e.setDate(e.getDate() + 1); return e; } return d; };
 const dateKey = (d = schoolNow()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 function schoolDay(key = dateKey()) {
   S.days = S.days || {};
@@ -4061,7 +4064,7 @@ function schoolView() {
 }
 // The live site is published from GitHub Actions (.github/workflows/publish.yml) on every push to main.
 // iPads can hold an old copy of the game, so a new version loads itself when he isn't mid-problem.
-const GAME_BUILD = "7cb71bb349fe";
+const GAME_BUILD = "837fc3681630";
 function checkForUpdate(any) {
   if (GAME_BUILD.startsWith("__") || typeof fetch !== "function") return;
   fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
